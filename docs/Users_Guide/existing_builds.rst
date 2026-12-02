@@ -148,32 +148,22 @@ in the
      .. dropdown:: WCOSS2
 
         | **NOAA machines Dogwood and Cactus (WCOSS2 - Cray)**
-        | *Last updated: April 15, 2026*
-	    | *Compiler and version: Intel classic 19.1.3.304*
+        | *Last updated: May 29, 2026*
+        | *Compiler and version: Intel classic 19.1.3.304*
 
-          * **METplus v6.1.2 / MET v12.1.2 / METplus Analysis Tools v3.1.0** (**Coming Soon**)
+        * **METplus v6.1.2 / MET v12.1.2 / METplus Analysis Tools v3.1.0**
 
-            * MODULES:
+          * MODULES:
 
-              .. code-block:: ini
+            .. code-block:: ini
 
-                  module reset
-                  module load intel/19.1.3.304
-                  module load ve/evs/2.1
-                  module load netcdf/4.7.4
-                  module load hdf5/1.10.6
-                  module load bufr/12.3.0
-                  module load zlib/1.2.11
-                  module load jasper/2.0.25
-                  module load libpng/1.6.37
-                  module load gsl/2.7
-                  module load g2c/2.2.0
-                  module load proj/7.1.0
-                  module load fckit/0.13.2
-                  module load atlas/0.44.1
-                  module load eckit/1.28.3
-                  module load met/12.1.2
-                  module load metplus/6.1.2
+              module reset
+              module load intel/19.1.3.304
+              module load ve/evs/2.1
+              module load gsl/2.7
+              module load proj/7.1.0
+              module load met/12.1.2
+              module load metplus/6.1.2
 
      .. dropdown:: URSA
 
