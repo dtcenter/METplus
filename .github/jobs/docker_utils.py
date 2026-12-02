@@ -37,16 +37,57 @@ def get_dockerhub_url(branch_name):
     return f'https://hub.docker.com/v2/repositories/{data_repo}/tags'
 
 
-def docker_get_volumes_last_updated(current_branch):
+def _get_dockerhub_page(url, timeout):
+    """! Request one page of tags from the DockerHub API.
+
+    @param url URL of the page to request
+    @param timeout number of seconds to wait for a response
+    @returns dictionary parsed from the response or None if the request
+     failed or the response was not a page of results
+    """
     import requests
+    try:
+        response = requests.get(url, timeout=timeout)
+    except requests.exceptions.RequestException as err:
+        print(f"DockerHub request failed: {err}")
+        return None
+
+    if response.status_code != 200:
+        print(f"DockerHub request returned status {response.status_code}")
+        return None
+
+    try:
+        page = response.json()
+    except ValueError as err:
+        print(f"Could not parse DockerHub response: {err}")
+        return None
+
+    if not isinstance(page, dict) or 'results' not in page:
+        print("DockerHub response did not contain results")
+        return None
+
+    return page
+
+
+def _get_dockerhub_page_with_retry(url):
+    """! Request one page of tags from the DockerHub API, retrying once
+     if the first request fails.
+
+    @param url URL of the page to request
+    @returns dictionary parsed from the response or None if both
+     requests failed
+    """
+    page = _get_dockerhub_page(url, timeout=90)
+    if page is None:
+        print(f"Retrying DockerHub request: {url}")
+        page = _get_dockerhub_page(url, timeout=60)
+        if page is None:
+            print(f"Could not query DockerHub URL: {url}")
+    return page
+
+
+def docker_get_volumes_last_updated(current_branch):
     dockerhub_url = get_dockerhub_url(current_branch)
-    dockerhub_request = requests.get(dockerhub_url, timeout=90)
-    if dockerhub_request.status_code != 200:
-        print(f"Retrying DockerHub request: {dockerhub_url}")
-        dockerhub_request = requests.get(dockerhub_url, timeout=60)
-        if dockerhub_request.status_code != 200:
-            print(f"Could not query DockerHub URL: {dockerhub_url}")
-            return None
 
     # get version number to search for if main_vX.Y branch
     if current_branch.startswith('main_v'):
@@ -56,16 +97,17 @@ def docker_get_volumes_last_updated(current_branch):
 
     volumes_last_updated = {}
     attempts = 0
-    page = dockerhub_request.json()
+    page = _get_dockerhub_page_with_retry(dockerhub_url)
     while attempts < 20:
-        results = page['results']
-        for repo in results:
+        if page is None:
+            return None
+        for repo in page['results']:
             repo_name = repo['name']
             if current_repo in repo_name:
                 volumes_last_updated[repo_name] = repo['last_updated']
-        if not page['next']:
+        if not page.get('next'):
             break
-        page = requests.get(page['next'], timeout=60).json()
+        page = _get_dockerhub_page_with_retry(page['next'])
         attempts += 1
 
     return volumes_last_updated
