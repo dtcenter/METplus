@@ -51,13 +51,26 @@ def main(args):
     if branch_name.startswith('main_v'):
         branch_name = branch_name[5:]
 
+    # the list of available volumes is only used to look for a
+    # branch-specific input data volume when running the development
+    # version, so skip the DockerHub query otherwise
+    needs_available_volumes = metplus_version == 'develop' and any(
+        arg != 'all_metplus_data' and not arg.startswith('output-')
+        for arg in args
+    )
+
     # get all docker data volumes associated with current branch
-    try:
-        available_volumes = docker_get_volumes_last_updated(branch_name).keys()
-    except AttributeError:
-        print("ERROR: Could not get available Docker data volumes "
-              f"for {branch_name}. Try rerunning failed jobs in GitHub Actions")
-        return None
+    available_volumes = []
+    if needs_available_volumes:
+        try:
+            available_volumes = (
+                docker_get_volumes_last_updated(branch_name).keys()
+            )
+        except AttributeError:
+            print("ERROR: Could not get available Docker data volumes "
+                  f"for {branch_name}. "
+                  "Try rerunning failed jobs in GitHub Actions")
+            return None
 
     # loop through arguments and get data volume for each category
     for model_app_name in args:
