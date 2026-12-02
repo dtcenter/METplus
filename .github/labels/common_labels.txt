@@ -49,6 +49,7 @@
 {"name": "requestor: NASA/CCMC","color": "3101c1","description": "NASA Community Coordinated Modeling Center","archived": false}
 {"name": "requestor: NASA/other","color": "3101c1","description": "NASA, not otherwise specified","archived": false}
 {"name": "requestor: NCAR","color": "3101c1","description": "National Center for Atmospheric Research","archived": false}
+{"name": "requestor: NCAR/BEACON","color": "3101c1","description": "NCAR Benchmark Evaluations for AI & Conventional NWP","archived": false}
 {"name": "requestor: NCAR/RAL","color": "3101c1","description": "NCAR Research Applications Laboratory","archived": false}
 {"name": "requestor: NCAR/MMM","color": "3101c1","description": "NCAR Meso and Microscale Meteorology Laboratory","archived": false}
 {"name": "requestor: NCAR/SIMA","color": "3101c1","description": "NCAR System for Integrated Modeling of the Atmosphere","archived": false}
