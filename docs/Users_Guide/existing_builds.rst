@@ -152,16 +152,16 @@ in the
      .. dropdown:: WCOSS2
 
         | **NOAA machines Dogwood and Cactus (WCOSS2 - Cray)**
-        | *Last updated: April 15, 2026*
-	    | *Compiler and version: Intel classic 19.1.3.304*
+        | *Last updated: May 29, 2026*
+        | *Compiler and version: Intel classic 19.1.3.304*
 
         .. note::
 
            For the most recent installation of the METplus components on WCOSS2
            see the loading instructions on the 6.1 Existing Builds page:
-           https://metplus.readthedocs.io/en/main_v6.1/Users_Guide/release-notes.html
+           https://metplus.readthedocs.io/en/main_v6.1/Users_Guide/existing_builds.html
 
-          * **METplus v6.2.0 / MET v12.2.0 / METplus Analysis Tools v3.2.0** (**Unavailable**)
+        * **METplus v6.2.0 / MET v12.2.0 / METplus Analysis Tools v3.2.0** (**Unavailable**)
 
      .. dropdown:: URSA
 
