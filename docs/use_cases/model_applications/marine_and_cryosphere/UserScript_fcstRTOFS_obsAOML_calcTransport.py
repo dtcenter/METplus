@@ -16,7 +16,7 @@ model_applications/marine_and_cryosphere/UserScript_fcstRTOFS_obsAOML_calcTransp
 # Scientific Objective
 # --------------------
 # The Florida Current flows northward along the eastern Florida coast and feeds to the Gulf Stream. More info can
-# be obtained from: https://www.aoml.noaa.gov/phod/floridacurrent/index.php
+# be obtained from: https://www.aoml.noaa.gov/western-boundary-time-series/
 #
 # This use case utilizes a Python script to calculate transport (units Sv) variations of the Florida current
 # using a submarine cable and snapshot estimates made by shipboard instruments. The code compares the transport 
