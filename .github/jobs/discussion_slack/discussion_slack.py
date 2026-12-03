@@ -1,0 +1,1203 @@
+#! /usr/bin/env python3
+"""Post METplus GitHub Discussions to Slack with Claude-drafted responses.
+
+Run by the Discussion Slack workflow (.github/workflows/discussion_slack.yml).
+See dtcenter/METplus#3445 and the Continuous Integration chapter of the
+Contributor's Guide for the design. Each subcommand handles one step:
+
+  prepare    Handle a discussion event: post or update the Slack thread and,
+             when a response should be drafted, write the discussion for
+             Claude to read.
+  draft      Run Claude Code on the discussion written by prepare. This step
+             is given no GitHub or Slack credentials.
+  post-draft Post the draft written by draft in the discussion's Slack thread.
+  remind     Remind the support assignee about discussions that are waiting
+             on the team past their due date.
+  export-past
+             Write past discussions with an accepted answer from the team, for
+             Claude to search.
+
+Discussion text is written by anyone on GitHub and is treated as untrusted
+data throughout. It is never interpolated into a shell command.
+"""
+
+import argparse
+import json
+import logging
+import os
+import re
+import subprocess
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+LOGGER = logging.getLogger('discussion_slack')
+
+MOUNTAIN = ZoneInfo('America/Denver')
+
+# The response day changes at 5pm Mountain Time. Adding 7 hours moves that
+# cutoff to midnight, so the date of the shifted time is the posting "day".
+CUTOFF_HOUR = 17
+CUTOFF_SHIFT = timedelta(hours=24 - CUTOFF_HOUR)
+
+# How far ahead to look for the next day with a support assignment.
+LOOKAHEAD_DAYS = 7
+
+# GitHub author associations that identify a member of the METplus team.
+TEAM_ASSOCIATIONS = frozenset({'OWNER', 'MEMBER', 'COLLABORATOR'})
+
+# Discussion categories that are not user support requests.
+SKIP_CATEGORIES = frozenset({
+    'Announcements',
+    'Release Acceptance Testing',
+    'Polls',
+})
+
+# Calendar events that record the daily support assignment.
+SUPPORT_PREFIX = 'METplus Support:'
+
+# Slack message metadata event types. The opening message of each thread
+# carries the discussion number so the thread can be found again later.
+THREAD_EVENT = 'metplus_discussion'
+REMINDER_EVENT = 'metplus_discussion_reminder'
+
+ANSWERED_MARK = ':white_check_mark: *Answered* | '
+
+# Window around a discussion's creation time to search for its opening
+# message. The message is posted when the workflow runs, which can be some
+# time after the discussion is created if the runner queue is busy.
+THREAD_SEARCH_BEFORE = timedelta(minutes=5)
+THREAD_SEARCH_AFTER = timedelta(hours=12)
+
+# How long to wait for the opening message of a discussion created moments
+# ago, before falling back to posting a new message.
+THREAD_RETRY_AGE = timedelta(minutes=30)
+THREAD_RETRIES = 10
+THREAD_RETRY_DELAY = 60
+
+# Only discussions created this recently are considered for reminders.
+REMINDER_MAX_AGE_DAYS = 90
+
+SLACK_TEXT_LIMIT = 39000
+EXCERPT_LENGTH = 300
+
+GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql'
+SLACK_API_URL = 'https://slack.com/api/'
+
+DRYRUN_TS = 'DRYRUN.000000'
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+PROMPT_FILE = SCRIPT_DIR / 'prompt.md'
+
+INPUT_DIR_NAME = '_input'
+DISCUSSION_FILE_NAME = 'discussion.md'
+STATE_FILE_NAME = 'state.json'
+DRAFT_FILE_NAME = 'draft.md'
+PAST_DIR_NAME = 'past_discussions'
+
+
+# --------------------------------------------------------------------------
+# Time and assignment rules
+# --------------------------------------------------------------------------
+
+def parse_time(value):
+    """Parse a GitHub ISO 8601 timestamp into an aware datetime."""
+    return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+
+def posting_day(posted):
+    """Return the day a post counts as arriving on, in Mountain Time.
+
+    Posts at or after 5pm count as arriving on the following day.
+    """
+    return (posted.astimezone(MOUNTAIN) + CUTOFF_SHIFT).date()
+
+
+def due_date(posted, assignments):
+    """Return the date a response to a post is due, or None.
+
+    The due date is the first day after the posting day that has a support
+    assignment on the calendar, looking ahead at most LOOKAHEAD_DAYS days.
+    Weekends and holidays have no assignment, so they are skipped.
+
+    @param posted aware datetime of the post
+    @param assignments dictionary mapping date to list of assignee names
+    """
+    day = posting_day(posted)
+    for offset in range(1, LOOKAHEAD_DAYS + 1):
+        candidate = day + timedelta(days=offset)
+        if assignments.get(candidate):
+            return candidate
+    return None
+
+
+def is_team(association):
+    """Return True if a GitHub author association is a team member."""
+    return (association or '').upper() in TEAM_ASSOCIATIONS
+
+
+def skip_category(category):
+    """Return True if discussions in this category are not handled."""
+    return category in SKIP_CATEGORIES
+
+
+def format_day(day):
+    """Format a date as, e.g., Tue Dec 8."""
+    return '{} {} {}'.format(day.strftime('%a'), day.strftime('%b'), day.day)
+
+
+def format_time(moment):
+    """Format an aware datetime in Mountain Time, e.g. Tue Dec 8 4:59pm MST."""
+    local = moment.astimezone(MOUNTAIN)
+    hour = local.hour % 12 or 12
+    return '{} {}:{:02d}{} {}'.format(
+        format_day(local.date()), hour, local.minute,
+        'am' if local.hour < 12 else 'pm', local.tzname())
+
+
+# --------------------------------------------------------------------------
+# Calendar
+# --------------------------------------------------------------------------
+
+def parse_assignments(ics_text, start, end):
+    """Read support assignments from an iCalendar feed.
+
+    Recurring events are expanded and per-occurrence changes (edited or
+    deleted occurrences) are applied, so a change made for travel is honored.
+
+    @param ics_text contents of the calendar's iCal feed
+    @param start first date to read, inclusive
+    @param end last date to read, inclusive
+    @returns dictionary mapping date to list of assignee names
+    """
+    import icalendar
+    import recurring_ical_events
+
+    calendar = icalendar.Calendar.from_ical(ics_text)
+    events = recurring_ical_events.of(calendar).between(
+        start, end + timedelta(days=1))
+
+    assignments = {}
+    for event in events:
+        if str(event.get('STATUS', '')).upper() == 'CANCELLED':
+            continue
+        summary = str(event.get('SUMMARY', '')).strip()
+        if not summary.startswith(SUPPORT_PREFIX):
+            continue
+        name = summary[len(SUPPORT_PREFIX):].strip()
+        if not name:
+            continue
+
+        first = _as_date(event.get('DTSTART').dt)
+        dtend = event.get('DTEND')
+        last = _as_date(dtend.dt) - timedelta(days=1) if dtend else first
+        day = first
+        while day <= max(first, last):
+            if start <= day <= end and name not in assignments.get(day, []):
+                assignments.setdefault(day, []).append(name)
+            day += timedelta(days=1)
+    return assignments
+
+
+def _as_date(value):
+    """Return the Mountain Time date of a date or datetime."""
+    if isinstance(value, datetime):
+        if value.tzinfo is not None:
+            value = value.astimezone(MOUNTAIN)
+        return value.date()
+    return value
+
+
+def read_assignments(start, end):
+    """Read support assignments from the calendar named in the environment.
+
+    The iCal address is read from METPLUS_SUPPORT_CALENDAR_ICS_URL, or a
+    local file from METPLUS_SUPPORT_CALENDAR_ICS_FILE for testing.
+    """
+    path = os.environ.get('METPLUS_SUPPORT_CALENDAR_ICS_FILE')
+    if path:
+        text = Path(path).read_bytes()
+    else:
+        url = os.environ.get('METPLUS_SUPPORT_CALENDAR_ICS_URL')
+        if not url:
+            LOGGER.warning('No support calendar is configured, so no '
+                           'assignee can be tagged')
+            return {}
+        with urllib.request.urlopen(url, timeout=60) as response:
+            text = response.read()
+    return parse_assignments(text, start, end)
+
+
+# --------------------------------------------------------------------------
+# GitHub
+# --------------------------------------------------------------------------
+
+DISCUSSION_FIELDS = """
+  number title url body createdAt closed isAnswered
+  category { name }
+  author { login }
+  authorAssociation
+  answer { url }
+"""
+
+DISCUSSION_QUERY = """
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    discussion(number: $number) {
+      %s
+      comments(first: 100) {
+        nodes {
+          url body createdAt isAnswer authorAssociation
+          author { login }
+          replies(first: 100) {
+            nodes {
+              url body createdAt authorAssociation
+              author { login }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+""" % DISCUSSION_FIELDS
+
+OPEN_DISCUSSIONS_QUERY = """
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    discussions(first: 100, states: [OPEN], answered: false,
+                orderBy: {field: UPDATED_AT, direction: DESC}) {
+      nodes {
+        %s
+        comments(last: 50) {
+          nodes {
+            createdAt authorAssociation
+            replies(last: 50) { nodes { createdAt authorAssociation } }
+          }
+        }
+      }
+    }
+  }
+}
+""" % DISCUSSION_FIELDS
+
+ANSWERED_DISCUSSIONS_QUERY = """
+query($owner: String!, $name: String!, $cursor: String) {
+  repository(owner: $owner, name: $name) {
+    discussions(first: 50, after: $cursor, answered: true,
+                orderBy: {field: CREATED_AT, direction: DESC}) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number title url body createdAt
+        category { name }
+        answer { url body authorAssociation author { login } }
+      }
+    }
+  }
+}
+"""
+
+
+def github_graphql(query, variables):
+    """Run a GitHub GraphQL query with the token in GITHUB_TOKEN."""
+    token = os.environ.get('GITHUB_TOKEN')
+    if not token:
+        raise RuntimeError('GITHUB_TOKEN is not set')
+    request = urllib.request.Request(
+        GITHUB_GRAPHQL_URL,
+        data=json.dumps({'query': query, 'variables': variables}).encode(),
+        headers={'Authorization': 'bearer ' + token,
+                 'Content-Type': 'application/json'})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        result = json.load(response)
+    if result.get('errors'):
+        raise RuntimeError('GraphQL error: {}'.format(result['errors']))
+    return result['data']
+
+
+def split_repository(repository):
+    """Split owner/name into its parts."""
+    owner, name = repository.split('/', 1)
+    return {'owner': owner, 'name': name}
+
+
+def fetch_discussion(repository, number):
+    """Return a discussion with all of its comments and replies."""
+    variables = split_repository(repository)
+    variables['number'] = int(number)
+    return github_graphql(DISCUSSION_QUERY,
+                          variables)['repository']['discussion']
+
+
+def discussion_from_event(payload):
+    """Convert a webhook discussion payload to the GraphQL field names."""
+    discussion = payload['discussion']
+    return {
+        'number': discussion['number'],
+        'title': discussion['title'],
+        'url': discussion['html_url'],
+        'body': discussion.get('body') or '',
+        'createdAt': discussion['created_at'],
+        'category': {'name': (discussion.get('category') or {}).get('name')},
+        'author': {'login': (discussion.get('user') or {}).get('login')},
+        'authorAssociation': discussion.get('author_association'),
+    }
+
+
+def all_posts(discussion):
+    """Return every post in a discussion: the question, comments, replies.
+
+    Each post is a dictionary with createdAt and authorAssociation, in
+    chronological order.
+    """
+    posts = [discussion]
+    for comment in (discussion.get('comments') or {}).get('nodes', []):
+        posts.append(comment)
+        posts.extend((comment.get('replies') or {}).get('nodes', []))
+    return sorted(posts, key=lambda post: parse_time(post['createdAt']))
+
+
+def latest_post(discussion):
+    """Return the most recent post in a discussion."""
+    return all_posts(discussion)[-1]
+
+
+def waiting_on_team(discussion):
+    """Return True if a discussion is waiting on a response from the team.
+
+    It is waiting when it is open, not answered, in a handled category, and
+    its most recent post is from a user outside the team.
+    """
+    if discussion.get('closed') or discussion.get('isAnswered'):
+        return False
+    if skip_category((discussion.get('category') or {}).get('name')):
+        return False
+    return not is_team(latest_post(discussion).get('authorAssociation'))
+
+
+# --------------------------------------------------------------------------
+# Slack
+# --------------------------------------------------------------------------
+
+class Slack:
+    """Minimal Slack Web API client for the support channel.
+
+    In dry-run mode, methods that write to Slack print their payload instead
+    of sending it. Methods that only read still call Slack when a token is
+    available, and otherwise behave as if nothing was found.
+    """
+
+    def __init__(self, token, channel, dry_run=False):
+        self.token = token
+        self.channel = channel
+        self.dry_run = dry_run
+        self._members = None
+        if not dry_run and not (token and channel):
+            raise RuntimeError('SLACK_BOT_TOKEN and SLACK_CHANNEL_ID must be '
+                               'set unless running with --dry-run')
+
+    @property
+    def can_read(self):
+        return bool(self.token and self.channel)
+
+    def call(self, method, params, post=True):
+        """Call a Slack Web API method and return the decoded response."""
+        url = SLACK_API_URL + method
+        headers = {'Authorization': 'Bearer ' + self.token}
+        if post:
+            data = json.dumps(params).encode()
+            headers['Content-Type'] = 'application/json; charset=utf-8'
+        else:
+            url += '?' + urllib.parse.urlencode(params)
+            data = None
+
+        for attempt in range(3):
+            request = urllib.request.Request(url, data=data, headers=headers)
+            try:
+                with urllib.request.urlopen(request, timeout=60) as response:
+                    result = json.load(response)
+            except urllib.error.HTTPError as err:
+                if err.code == 429 and attempt < 2:
+                    delay = int(err.headers.get('Retry-After', '5'))
+                    LOGGER.info('Slack rate limit on %s, retrying in %ss',
+                                method, delay)
+                    time.sleep(delay)
+                    continue
+                raise
+            if not result.get('ok'):
+                raise RuntimeError('Slack {} failed: {}'.format(
+                    method, result.get('error')))
+            return result
+        raise RuntimeError('Slack {} was rate limited'.format(method))
+
+    def post(self, text, thread_ts=None, metadata=None, mrkdwn=True):
+        """Post a message, in a thread if thread_ts is set. Returns its ts."""
+        params = {
+            'channel': self.channel,
+            'text': truncate(text, SLACK_TEXT_LIMIT),
+            'mrkdwn': mrkdwn,
+            'unfurl_links': False,
+            'unfurl_media': False,
+        }
+        if thread_ts:
+            params['thread_ts'] = thread_ts
+        if metadata:
+            params['metadata'] = metadata
+        if self.dry_run:
+            print_dry_run('chat.postMessage', params)
+            return DRYRUN_TS
+        return self.call('chat.postMessage', params)['ts']
+
+    def update(self, ts, text, metadata=None):
+        """Replace the text of a message this app posted."""
+        params = {'channel': self.channel, 'ts': ts, 'text': text}
+        if metadata:
+            params['metadata'] = metadata
+        if self.dry_run:
+            print_dry_run('chat.update', params)
+            return
+        self.call('chat.update', params)
+
+    def find_thread(self, number, created_at):
+        """Find the opening message for a discussion.
+
+        Searches the channel near the discussion's creation time for a
+        message whose metadata carries the discussion number.
+
+        @returns the message dictionary, or None if it was not found
+        """
+        if not self.can_read:
+            LOGGER.info('No Slack token, so the thread for #%s is not '
+                        'looked up', number)
+            return None
+        params = {
+            'channel': self.channel,
+            'oldest': '{:.6f}'.format(
+                (created_at - THREAD_SEARCH_BEFORE).timestamp()),
+            'latest': '{:.6f}'.format(
+                (created_at + THREAD_SEARCH_AFTER).timestamp()),
+            'inclusive': 'true',
+            'include_all_metadata': 'true',
+            'limit': 200,
+        }
+        while True:
+            result = self.call('conversations.history', params, post=False)
+            for message in result.get('messages', []):
+                if message_number(message, THREAD_EVENT) == number:
+                    return message
+            cursor = (result.get('response_metadata') or {}).get(
+                'next_cursor')
+            if not result.get('has_more') or not cursor:
+                return None
+            params['cursor'] = cursor
+
+    def replies(self, ts):
+        """Return the replies in a thread, including their metadata."""
+        if not self.can_read or ts == DRYRUN_TS:
+            return []
+        params = {'channel': self.channel, 'ts': ts,
+                  'include_all_metadata': 'true', 'limit': 200}
+        messages = []
+        while True:
+            result = self.call('conversations.replies', params, post=False)
+            messages.extend(result.get('messages', []))
+            cursor = (result.get('response_metadata') or {}).get(
+                'next_cursor')
+            if not result.get('has_more') or not cursor:
+                return messages
+            params['cursor'] = cursor
+
+    def members(self):
+        """Return the workspace members, read once per run."""
+        if self._members is None:
+            self._members = []
+            if not self.can_read:
+                return self._members
+            params = {'limit': 200}
+            while True:
+                result = self.call('users.list', params, post=False)
+                self._members.extend(result.get('members', []))
+                cursor = (result.get('response_metadata') or {}).get(
+                    'next_cursor')
+                if not cursor:
+                    break
+                params['cursor'] = cursor
+        return self._members
+
+
+def message_number(message, event_type):
+    """Return the discussion number in a message's metadata, or None."""
+    metadata = message.get('metadata') or {}
+    if metadata.get('event_type') != event_type:
+        return None
+    number = (metadata.get('event_payload') or {}).get('number')
+    try:
+        return int(number)
+    except (TypeError, ValueError):
+        return None
+
+
+def thread_metadata(number):
+    """Return the metadata attached to a discussion's opening message."""
+    return {'event_type': THREAD_EVENT, 'event_payload': {'number': number}}
+
+
+def normalize_name(name):
+    """Normalize a person's name for matching."""
+    return re.sub(r'\s+', ' ', (name or '').strip()).casefold()
+
+
+def find_member_id(name, slack, overrides):
+    """Return the Slack member ID for an assignee name, or None.
+
+    The name is looked up in the overrides first, then matched against the
+    real name and display name of each active workspace member. A name that
+    matches more than one member is not resolved.
+    """
+    for key, value in overrides.items():
+        if normalize_name(key) == normalize_name(name):
+            return value
+
+    wanted = normalize_name(name)
+    matches = set()
+    for member in slack.members():
+        if member.get('deleted') or member.get('is_bot'):
+            continue
+        profile = member.get('profile') or {}
+        names = {normalize_name(member.get('real_name')),
+                 normalize_name(profile.get('real_name')),
+                 normalize_name(profile.get('display_name'))}
+        if wanted in names:
+            matches.add(member['id'])
+    if len(matches) == 1:
+        return matches.pop()
+    if matches:
+        LOGGER.warning('More than one Slack member is named %s', name)
+    return None
+
+
+def member_overrides():
+    """Read the name to Slack member ID overrides from the environment."""
+    text = os.environ.get('SLACK_MEMBER_IDS', '').strip()
+    if not text:
+        return {}
+    try:
+        overrides = json.loads(text)
+    except json.JSONDecodeError:
+        LOGGER.warning('SLACK_MEMBER_IDS is not valid JSON and is ignored')
+        return {}
+    if not isinstance(overrides, dict):
+        LOGGER.warning('SLACK_MEMBER_IDS is not a JSON object and is ignored')
+        return {}
+    return overrides
+
+
+def mention_assignees(names, slack, overrides):
+    """Return Slack text that tags each assignee, and any problems found."""
+    mentions = []
+    problems = []
+    for name in names:
+        member_id = find_member_id(name, slack, overrides)
+        if member_id:
+            mentions.append('<@{}>'.format(member_id))
+        else:
+            mentions.append(name)
+            problems.append('No Slack member was found for {}, so they were '
+                            'not tagged.'.format(name))
+    if len(names) > 1:
+        problems.append('More than one `{}` event was found on the same day '
+                        '({}). Please correct the calendar.'.format(
+                            SUPPORT_PREFIX, ', '.join(names)))
+    return ' and '.join(mentions), problems
+
+
+# --------------------------------------------------------------------------
+# Message text
+# --------------------------------------------------------------------------
+
+def truncate(text, limit):
+    """Shorten text to at most limit characters."""
+    text = text or ''
+    if len(text) <= limit:
+        return text
+    return text[:limit - 1].rstrip() + '…'
+
+
+def excerpt(text):
+    """Return a short single-paragraph excerpt of a post for Slack."""
+    return truncate(re.sub(r'\s+', ' ', text or '').strip(), EXCERPT_LENGTH)
+
+
+def slack_escape(text):
+    """Escape the characters Slack treats as markup."""
+    return (text or '').replace('&', '&amp;').replace(
+        '<', '&lt;').replace('>', '&gt;')
+
+
+def quote(text):
+    """Format text as a Slack block quote."""
+    return '\n'.join('>' + line for line in slack_escape(text).split('\n'))
+
+
+def login(post):
+    """Return the GitHub login of a post's author."""
+    return (post.get('author') or post.get('user') or {}).get(
+        'login') or 'unknown'
+
+
+def opening_text(discussion, due_line):
+    """Return the text of a discussion's opening message."""
+    return '*<{}|#{} {}>*\nCategory: {} | Posted by {}\n{}'.format(
+        discussion['url'], discussion['number'],
+        slack_escape(discussion['title']).replace('|', '/'),
+        slack_escape((discussion.get('category') or {}).get('name')),
+        slack_escape(login(discussion)), due_line)
+
+
+def assignee_line(due, names, slack, overrides):
+    """Return the opening message's assignee line and any problems found."""
+    if not due or not names:
+        problem = ('No `{}` assignment was found on the calendar in the {} '
+                   'days after this discussion was posted, so nobody was '
+                   'tagged. Please pick it up by hand.'.format(
+                       SUPPORT_PREFIX, LOOKAHEAD_DAYS))
+        return ('Initial response due: no support assignee was found on the '
+                'calendar', [problem])
+    mention, problems = mention_assignees(names, slack, overrides)
+    return 'Initial response due {} from {}'.format(
+        format_day(due), mention), problems
+
+
+# --------------------------------------------------------------------------
+# Work directory shared between the steps of a run
+# --------------------------------------------------------------------------
+
+def write_discussion_file(context_dir, discussion, follow_up=None):
+    """Write the discussion for Claude to read, and return its path.
+
+    @param follow_up URL of the comment to respond to, or None to respond to
+     the original question
+    """
+    input_dir = Path(context_dir) / INPUT_DIR_NAME
+    input_dir.mkdir(parents=True, exist_ok=True)
+
+    lines = [
+        '# {}'.format(discussion['title']),
+        '',
+        '- Discussion: {}'.format(discussion['url']),
+        '- Category: {}'.format(
+            (discussion.get('category') or {}).get('name')),
+        '- Posted by: {} ({}) at {}'.format(
+            login(discussion), role(discussion),
+            format_time(parse_time(discussion['createdAt']))),
+        '',
+        '## Question',
+        '',
+        discussion.get('body') or '',
+    ]
+    for post in all_posts(discussion)[1:]:
+        lines.extend([
+            '',
+            '## {} by {} ({}) at {}{}'.format(
+                'Reply' if 'replies' not in post else 'Comment',
+                login(post), role(post),
+                format_time(parse_time(post['createdAt'])),
+                ' [ACCEPTED ANSWER]' if post.get('isAnswer') else ''),
+            '',
+            '- Link: {}'.format(post.get('url')),
+            '',
+            post.get('body') or '',
+        ])
+    lines.extend(['', '## What to draft', ''])
+    if follow_up:
+        lines.append('Draft a response to the most recent post from the '
+                     'user, at {}.'.format(follow_up))
+    else:
+        lines.append('Draft the initial response to the question.')
+
+    path = input_dir / DISCUSSION_FILE_NAME
+    path.write_text('\n'.join(lines) + '\n')
+    return path
+
+
+def role(post):
+    """Describe whether a post's author is on the METplus team."""
+    if is_team(post.get('authorAssociation')):
+        return 'METplus team member'
+    return 'user'
+
+
+def write_state(context_dir, state):
+    """Save the state needed by the post-draft step."""
+    input_dir = Path(context_dir) / INPUT_DIR_NAME
+    input_dir.mkdir(parents=True, exist_ok=True)
+    (input_dir / STATE_FILE_NAME).write_text(json.dumps(state, indent=2))
+
+
+def read_state(context_dir):
+    """Read the state saved by the prepare step."""
+    return json.loads(
+        (Path(context_dir) / INPUT_DIR_NAME / STATE_FILE_NAME).read_text())
+
+
+def set_output(name, value):
+    """Set a GitHub Actions step output, or log it when run locally."""
+    output = os.environ.get('GITHUB_OUTPUT')
+    if output:
+        with open(output, 'a') as handle:
+            handle.write('{}={}\n'.format(name, value))
+    LOGGER.info('Output %s=%s', name, value)
+
+
+def print_dry_run(method, params):
+    """Print a Slack call that dry-run mode did not send."""
+    print('--- DRY RUN: Slack {} ---'.format(method))
+    print(json.dumps(params, indent=2, ensure_ascii=False))
+
+
+# --------------------------------------------------------------------------
+# Subcommands
+# --------------------------------------------------------------------------
+
+def find_or_fallback(slack, discussion):
+    """Return the ts of a discussion's thread, posting a new one if needed.
+
+    The fallback covers discussions created before this workflow went live.
+    """
+    created_at = parse_time(discussion['createdAt'])
+    message = slack.find_thread(discussion['number'], created_at)
+    # A comment posted moments after the discussion can arrive before the
+    # run for the new discussion has posted its opening message.
+    for _ in range(THREAD_RETRIES):
+        if message or not slack.can_read or (
+                datetime.now(timezone.utc) - created_at > THREAD_RETRY_AGE):
+            break
+        LOGGER.info('Waiting for the opening message for #%s',
+                    discussion['number'])
+        time.sleep(THREAD_RETRY_DELAY)
+        message = slack.find_thread(discussion['number'], created_at)
+    if message:
+        return message['ts'], message
+    LOGGER.info('No Slack thread found for #%s, posting a new message',
+                discussion['number'])
+    text = opening_text(discussion, '_This discussion was posted before it '
+                                    'was tracked in this channel._')
+    return slack.post(text), None
+
+
+def prepare(args, slack):
+    """Handle a discussion event and decide whether to draft a response."""
+    if args.event_path:
+        payload = json.loads(Path(args.event_path).read_text())
+    else:
+        payload = {}
+
+    if args.discussion_number:
+        discussion = fetch_discussion(args.repository, args.discussion_number)
+    else:
+        discussion = discussion_from_event(payload)
+
+    category = (discussion.get('category') or {}).get('name')
+    if skip_category(category):
+        LOGGER.info('Skipping #%s in category %s', discussion['number'],
+                    category)
+        set_output('draft', 'false')
+        return
+
+    handler = {
+        'created': prepare_created,
+        'comment': prepare_comment,
+        'answered': prepare_answered,
+        'unanswered': prepare_answered,
+    }[args.action]
+    draft = handler(args, slack, discussion, payload)
+    set_output('draft', 'true' if draft else 'false')
+
+
+def prepare_created(args, slack, discussion, payload):
+    """Post the opening message for a new discussion."""
+    created_at = parse_time(discussion['createdAt'])
+    start = posting_day(created_at)
+    assignments = read_assignments(
+        start, start + timedelta(days=LOOKAHEAD_DAYS))
+    due = due_date(created_at, assignments)
+    line, problems = assignee_line(due, assignments.get(due, []), slack,
+                                   member_overrides())
+
+    ts = slack.post(opening_text(discussion, line),
+                    metadata=thread_metadata(discussion['number']))
+    for problem in problems:
+        slack.post(':warning: ' + problem, thread_ts=ts)
+
+    write_state(args.context_dir, {'number': discussion['number'],
+                                   'thread_ts': ts, 'kind': 'initial'})
+    # The initial response answers the question alone. When this is run by
+    # hand on an existing discussion, leave out any comments posted since,
+    # which may already contain the answer.
+    write_discussion_file(args.context_dir,
+                          dict(discussion, comments={'nodes': []}))
+    return True
+
+
+def prepare_comment(args, slack, discussion, payload):
+    """Post a comment from a user outside the team in the thread."""
+    comment = payload.get('comment')
+    if comment is None:
+        # Run by hand: respond to the most recent post.
+        full = fetch_discussion(args.repository, discussion['number'])
+        post = latest_post(full)
+        comment = {'html_url': post.get('url'), 'body': post.get('body'),
+                   'author_association': post.get('authorAssociation'),
+                   'user': post.get('author')}
+    if is_team(comment.get('author_association')):
+        LOGGER.info('Skipping comment from team member %s', login(comment))
+        return False
+
+    ts, _ = find_or_fallback(slack, discussion)
+    slack.post('New comment from {}: <{}|view on GitHub>\n{}'.format(
+        slack_escape(login(comment)), comment['html_url'],
+        quote(excerpt(comment.get('body')))), thread_ts=ts)
+
+    full = fetch_discussion(args.repository, discussion['number'])
+    write_state(args.context_dir, {'number': discussion['number'],
+                                   'thread_ts': ts, 'kind': 'follow-up'})
+    write_discussion_file(args.context_dir, full,
+                          follow_up=comment['html_url'])
+    return True
+
+
+def prepare_answered(args, slack, discussion, payload):
+    """Record that a discussion was marked, or unmarked, as answered."""
+    ts, message = find_or_fallback(slack, discussion)
+    if args.action == 'answered':
+        answer = payload.get('answer') or {}
+        slack.post(':white_check_mark: Marked as answered. Answer by {}: '
+                   '<{}|view on GitHub>\n{}'.format(
+                       slack_escape(login(answer)), answer.get('html_url'),
+                       quote(excerpt(answer.get('body')))), thread_ts=ts)
+    else:
+        slack.post('The answer was unmarked, so this discussion is open '
+                   'again.', thread_ts=ts)
+
+    if message:
+        text = message.get('text', '')
+        marked = text.startswith(ANSWERED_MARK)
+        if args.action == 'answered' and not marked:
+            slack.update(ts, ANSWERED_MARK + text,
+                         thread_metadata(discussion['number']))
+        elif args.action == 'unanswered' and marked:
+            slack.update(ts, text[len(ANSWERED_MARK):],
+                         thread_metadata(discussion['number']))
+    return False
+
+
+def draft(args):
+    """Run Claude Code to draft a response, and write it to a file.
+
+    Claude runs in the context directory with only the read-only Read, Grep,
+    and Glob tools. Its environment holds nothing but the Claude credential,
+    so no GitHub or Slack token is within its reach.
+    """
+    context_dir = Path(args.context_dir).resolve()
+    exclude_past(context_dir, read_state(context_dir)['number'])
+    prompt = PROMPT_FILE.read_text()
+    # --restricted removes every tool that runs commands or code, ignores
+    # settings files, and confines the file tools to the working directory,
+    # so Claude cannot read anything outside the context directory.
+    command = [
+        args.claude, '-p', prompt,
+        '--restricted',
+        '--tools', 'Read,Grep,Glob',
+        '--max-turns', str(args.max_turns),
+        '--output-format', 'text',
+        '--no-session-persistence',
+        '--strict-mcp-config',
+    ]
+    if args.model:
+        command.extend(['--model', args.model])
+
+    env = {key: os.environ[key] for key in (
+        'PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'CLAUDE_CODE_OAUTH_TOKEN',
+        'ANTHROPIC_API_KEY') if os.environ.get(key)}
+
+    LOGGER.info('Running Claude Code in %s', context_dir)
+    started = time.monotonic()
+    result = subprocess.run(command, cwd=context_dir, env=env,
+                            stdin=subprocess.DEVNULL, capture_output=True,
+                            text=True, timeout=args.timeout)
+    LOGGER.info('Claude Code finished in %.0fs with exit status %s',
+                time.monotonic() - started, result.returncode)
+    if result.stderr:
+        LOGGER.info('Claude Code stderr:\n%s', result.stderr.strip())
+
+    text = result.stdout.strip()
+    if result.returncode != 0 or not text:
+        LOGGER.error('Claude Code output:\n%s', text)
+        raise RuntimeError('Claude Code did not produce a draft')
+    path = context_dir / INPUT_DIR_NAME / DRAFT_FILE_NAME
+    path.write_text(text + '\n')
+    print(text)
+
+
+def post_draft(args, slack):
+    """Post the draft, or a note that drafting failed, in the thread."""
+    state = read_state(args.context_dir)
+    path = Path(args.context_dir) / INPUT_DIR_NAME / DRAFT_FILE_NAME
+    which = 'follow-up' if state.get('kind') == 'follow-up' else 'initial'
+    reply, notes = split_draft(path.read_text() if path.is_file() else '')
+    if reply:
+        header = (':robot_face: *AI-generated draft of the {} response, for '
+                  'staff review.* It has not been posted to GitHub. Check it, '
+                  'correct it, and post the reply on the discussion '
+                  'yourself. The text below is GitHub Markdown.'.format(which))
+        slack.post(header, thread_ts=state['thread_ts'])
+        slack.post(reply, thread_ts=state['thread_ts'], mrkdwn=False)
+        if notes:
+            slack.post(':memo: *Claude\'s notes for the reviewer* (not part '
+                       'of the reply):\n' + slack_escape(notes),
+                       thread_ts=state['thread_ts'])
+    else:
+        slack.post(':warning: Claude could not draft the {} response for '
+                   'this discussion. See the workflow log at {}.'.format(
+                       which, run_url()), thread_ts=state['thread_ts'])
+
+
+NOTES_HEADING = re.compile(r'^\W*notes for the reviewer\W*$',
+                           re.IGNORECASE | re.MULTILINE)
+
+
+def split_draft(text):
+    """Split Claude's output into the reply and its notes for the reviewer.
+
+    @returns (reply, notes), with notes empty when there are none
+    """
+    match = NOTES_HEADING.search(text or '')
+    if not match:
+        return (text or '').strip(), ''
+    reply = text[:match.start()].rstrip()
+    # Drop a horizontal rule separating the reply from the notes.
+    reply = re.sub(r'\n\s*(-{3,}|\*{3,}|_{3,})\s*$', '', reply).strip()
+    return reply, text[match.end():].strip()
+
+
+def run_url():
+    """Return the URL of the current workflow run, if known."""
+    server = os.environ.get('GITHUB_SERVER_URL', 'https://github.com')
+    repository = os.environ.get('GITHUB_REPOSITORY')
+    run_id = os.environ.get('GITHUB_RUN_ID')
+    if repository and run_id:
+        return '{}/{}/actions/runs/{}'.format(server, repository, run_id)
+    return '(unknown)'
+
+
+def remind(args, slack):
+    """Remind assignees about discussions waiting on the team."""
+    now = (parse_time(args.now) if args.now
+           else datetime.now(timezone.utc)).astimezone(MOUNTAIN)
+    today = now.date()
+    if now.hour < CUTOFF_HOUR and not args.any_time:
+        LOGGER.info('It is %s, before %d:00 Mountain Time, so no reminders '
+                    'are sent', format_time(now), CUTOFF_HOUR)
+        return
+
+    assignments = read_assignments(
+        today - timedelta(days=REMINDER_MAX_AGE_DAYS + LOOKAHEAD_DAYS),
+        today + timedelta(days=LOOKAHEAD_DAYS))
+    if not assignments.get(today) and not args.any_time:
+        LOGGER.info('%s has no support assignment, so no reminders are sent',
+                    format_day(today))
+        return
+
+    data = github_graphql(OPEN_DISCUSSIONS_QUERY,
+                          split_repository(args.repository))
+    discussions = data['repository']['discussions']['nodes']
+    overrides = member_overrides()
+    oldest = now - timedelta(days=REMINDER_MAX_AGE_DAYS)
+    for discussion in discussions:
+        reminder = reminder_for(discussion, assignments, today, oldest)
+        if not reminder:
+            continue
+        due, latest = reminder
+        message = slack.find_thread(discussion['number'],
+                                    parse_time(discussion['createdAt']))
+        if not message:
+            if slack.dry_run:
+                message = {'ts': DRYRUN_TS}
+            else:
+                LOGGER.info('#%s has no Slack thread, so no reminder is sent',
+                            discussion['number'])
+                continue
+        if already_reminded(slack.replies(message['ts']), today):
+            LOGGER.info('#%s was already reminded today',
+                        discussion['number'])
+            continue
+
+        names = assignments.get(due, [])
+        if names:
+            mention, _ = mention_assignees(names, slack, overrides)
+        else:
+            mention = 'the support team'
+        slack.post(
+            ':alarm_clock: Reminder for {}: this discussion has been waiting '
+            'on a team response since {}. The response was due {}.'.format(
+                mention, format_time(parse_time(latest['createdAt'])),
+                format_day(due)),
+            thread_ts=message['ts'],
+            metadata={'event_type': REMINDER_EVENT,
+                      'event_payload': {'number': discussion['number'],
+                                        'date': today.isoformat()}})
+
+
+def reminder_for(discussion, assignments, today, oldest):
+    """Decide whether a discussion needs a reminder today.
+
+    @returns (due date, latest post) when a reminder is needed, else None
+    """
+    if parse_time(discussion['createdAt']) < oldest:
+        return None
+    if not waiting_on_team(discussion):
+        return None
+    latest = latest_post(discussion)
+    due = due_date(parse_time(latest['createdAt']), assignments)
+    if due is None or due > today:
+        return None
+    return due, latest
+
+
+def already_reminded(replies, today):
+    """Return True if a thread already has today's reminder."""
+    for reply in replies:
+        metadata = reply.get('metadata') or {}
+        if (metadata.get('event_type') == REMINDER_EVENT and
+                (metadata.get('event_payload') or {}).get('date') ==
+                today.isoformat()):
+            return True
+    return False
+
+
+def export_past(args):
+    """Write past discussions with an accepted answer from the team."""
+    out_dir = Path(args.context_dir) / PAST_DIR_NAME
+    out_dir.mkdir(parents=True, exist_ok=True)
+    variables = split_repository(args.repository)
+    variables['cursor'] = None
+    written = 0
+    while True:
+        page = github_graphql(ANSWERED_DISCUSSIONS_QUERY,
+                              variables)['repository']['discussions']
+        for discussion in page['nodes']:
+            answer = discussion.get('answer') or {}
+            if not is_team(answer.get('authorAssociation')):
+                continue
+            text = '\n'.join([
+                '# {}'.format(discussion['title']),
+                '',
+                '- Discussion: {}'.format(discussion['url']),
+                '- Category: {}'.format(
+                    (discussion.get('category') or {}).get('name')),
+                '- Posted: {}'.format(discussion['createdAt'][:10]),
+                '',
+                '## Question',
+                '',
+                discussion.get('body') or '',
+                '',
+                '## Accepted answer by {}'.format(login(answer)),
+                '',
+                '- Link: {}'.format(answer.get('url')),
+                '',
+                answer.get('body') or '',
+            ])
+            path = out_dir / 'discussion_{}.md'.format(discussion['number'])
+            path.write_text(text + '\n')
+            written += 1
+        if not page['pageInfo']['hasNextPage']:
+            break
+        variables['cursor'] = page['pageInfo']['endCursor']
+    LOGGER.info('Wrote %d past discussions to %s', written, out_dir)
+
+
+def exclude_past(context_dir, number):
+    """Remove the discussion being answered from the past discussions."""
+    path = Path(context_dir) / PAST_DIR_NAME / 'discussion_{}.md'.format(
+        number)
+    if path.exists():
+        path.unlink()
+
+
+# --------------------------------------------------------------------------
+# Command line
+# --------------------------------------------------------------------------
+
+def make_parser():
+    """Build the command line parser."""
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('--dry-run', action='store_true',
+                        help='print Slack messages instead of posting them')
+    parser.add_argument('--repository',
+                        default=os.environ.get('GITHUB_REPOSITORY',
+                                               'dtcenter/METplus'),
+                        help='owner/name of the repository')
+    parser.add_argument('--context-dir', default='context',
+                        help='directory Claude reads, holding the '
+                             'documentation and the discussion')
+    sub = parser.add_subparsers(dest='command', required=True)
+
+    prep = sub.add_parser('prepare', help='handle a discussion event')
+    prep.add_argument('action', choices=['created', 'comment', 'answered',
+                                         'unanswered'])
+    prep.add_argument('--event-path',
+                      default=os.environ.get('GITHUB_EVENT_PATH'),
+                      help='webhook payload of the triggering event')
+    prep.add_argument('--discussion-number', type=int,
+                      help='read this discussion from GitHub instead of the '
+                           'event payload')
+
+    drafting = sub.add_parser('draft', help='draft a response with Claude')
+    drafting.add_argument('--claude', default='claude',
+                          help='Claude Code executable')
+    drafting.add_argument('--model', default=os.environ.get('CLAUDE_MODEL'),
+                          help='Claude model to use')
+    drafting.add_argument('--max-turns', type=int, default=30)
+    drafting.add_argument('--timeout', type=int, default=900,
+                          help='seconds to wait for Claude Code')
+
+    sub.add_parser('post-draft', help='post the draft in Slack')
+
+    reminders = sub.add_parser('remind', help='send reminders')
+    reminders.add_argument('--now', help='ISO 8601 time to use as now')
+    reminders.add_argument('--any-time', action='store_true',
+                           help='send reminders even before 5pm or on a day '
+                                'with no support assignment')
+
+    sub.add_parser('export-past', help='export past discussions')
+    return parser
+
+
+def main(argv=None):
+    logging.basicConfig(level=logging.INFO,
+                        format='%(levelname)s: %(message)s')
+    args = make_parser().parse_args(argv)
+
+    if args.command == 'draft':
+        draft(args)
+        return
+    if args.command == 'export-past':
+        export_past(args)
+        return
+
+    slack = Slack(os.environ.get('SLACK_BOT_TOKEN'),
+                  os.environ.get('SLACK_CHANNEL_ID'), dry_run=args.dry_run)
+    if args.command == 'prepare':
+        prepare(args, slack)
+    elif args.command == 'post-draft':
+        post_draft(args, slack)
+    elif args.command == 'remind':
+        remind(args, slack)
+
+
+if __name__ == '__main__':
+    main()
