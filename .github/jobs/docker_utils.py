@@ -79,7 +79,8 @@ def _get_dockerhub_page_with_retry(url):
     """
     page = _get_dockerhub_page(url, timeout=90)
     if page is None:
-        print(f"Retrying DockerHub request: {url}")
+        print(f"Retrying DockerHub request in 10 seconds: {url}")
+        time.sleep(10)
         page = _get_dockerhub_page(url, timeout=60)
         if page is None:
             print(f"Could not query DockerHub URL: {url}")
