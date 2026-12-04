@@ -1,0 +1,279 @@
+name: Discussion Slack
+
+# Posts METplus GitHub Discussions to the #metplus-user-support Slack
+# channel, one thread per discussion, with a Claude-drafted response for the
+# support team to review and a tag for the day's support assignee. See
+# dtcenter/METplus#3445 and the Continuous Integration chapter of the
+# Contributor's Guide. The logic is in .github/jobs/discussion_slack/.
+#
+# Discussion and schedule events always run the copy of this file on the
+# default branch (develop).
+
+on:
+  discussion:
+    types: [created, answered, unanswered]
+  discussion_comment:
+    types: [created]
+
+  # Reminders go out at 5pm Mountain Time on each workday. GitHub schedules
+  # use UTC, so run at both 23:00 UTC (5pm MDT) and 00:00 UTC (5pm MST). The
+  # script acts only from 5pm Mountain Time onward and posts at most one
+  # reminder per discussion per day.
+  schedule:
+    - cron: '0 23 * * *'
+    - cron: '0 0 * * *'
+
+  # Run by hand, e.g. to preview the draft for an existing discussion. GitHub
+  # offers this only to users with write access to the repository.
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'What to run'
+        required: true
+        type: choice
+        options: [created, comment, remind]
+      discussion_number:
+        description: 'Discussion number (for created and comment)'
+        required: false
+        type: string
+      dry_run:
+        description: 'Print the Slack messages in the log instead of posting them'
+        required: true
+        type: boolean
+        default: true
+
+  # Unit tests for the script, when it changes.
+  pull_request:
+    paths:
+      - '.github/jobs/discussion_slack/**'
+      - '.github/workflows/discussion_slack.yml'
+
+permissions:
+  contents: read
+
+env:
+  SCRIPT: workflow/.github/jobs/discussion_slack/discussion_slack.py
+  # Pinned so that an update to Claude Code cannot change this workflow
+  # unreviewed.
+  CLAUDE_CODE_VERSION: 2.1.328
+
+jobs:
+  test:
+    name: Unit tests
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install packages
+        run: |
+          python -m pip install -r .github/jobs/discussion_slack/requirements.txt
+          python -m pip install pytest==9.2.0
+      - name: Run unit tests
+        run: python -m pytest -v .github/jobs/discussion_slack
+
+  notify:
+    name: Post to Slack
+    # Skip events that need no Slack message: discussions in categories that
+    # are not support requests, and comments from the METplus team.
+    if: |
+      github.event_name != 'pull_request' &&
+      !contains(fromJSON('["Announcements", "Release Acceptance Testing", "Polls"]'),
+                github.event.discussion.category.name || '') &&
+      (github.event_name != 'discussion_comment' ||
+       !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+                 github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      discussions: read
+    steps:
+      - name: Determine the action
+        id: action
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          INPUT_ACTION: ${{ inputs.action }}
+          INPUT_NUMBER: ${{ inputs.discussion_number }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          case "$EVENT_NAME" in
+            discussion)         action="$EVENT_ACTION" ;;
+            discussion_comment) action=comment ;;
+            schedule)           action=remind ;;
+            workflow_dispatch)  action="$INPUT_ACTION" ;;
+            *) echo "Unexpected event $EVENT_NAME"; exit 1 ;;
+          esac
+          options=()
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            options+=(--dry-run)
+          fi
+          command_options=()
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$action" != "remind" ]; then
+            if ! [[ "$INPUT_NUMBER" =~ ^[0-9]+$ ]]; then
+              echo "A discussion number is required for $action"
+              exit 1
+            fi
+            command_options+=(--discussion-number "$INPUT_NUMBER")
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$action" = "remind" ] && [ "$INPUT_DRY_RUN" = "true" ]; then
+            command_options+=(--any-time)
+          fi
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+          echo "options=${options[*]}" >> "$GITHUB_OUTPUT"
+          echo "command_options=${command_options[*]}" >> "$GITHUB_OUTPUT"
+
+      - name: Check out the script
+        uses: actions/checkout@v6
+        with:
+          path: workflow
+          persist-credentials: false
+          sparse-checkout: .github/jobs/discussion_slack
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install packages
+        run: python -m pip install -r workflow/.github/jobs/discussion_slack/requirements.txt
+
+      - name: Send reminders
+        if: steps.action.outputs.action == 'remind'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.METPLUS_SUPPORT_SLACK_CHANNEL_ID }}
+          SLACK_MEMBER_IDS: ${{ vars.METPLUS_SUPPORT_SLACK_MEMBER_IDS }}
+          METPLUS_SUPPORT_CALENDAR_ICS_URL: ${{ secrets.METPLUS_SUPPORT_CALENDAR_ICS_URL }}
+        run: >-
+          python "$SCRIPT" ${{ steps.action.outputs.options }}
+          remind ${{ steps.action.outputs.command_options }}
+
+      - name: Post the discussion to Slack
+        id: prepare
+        if: steps.action.outputs.action != 'remind'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.METPLUS_SUPPORT_SLACK_CHANNEL_ID }}
+          SLACK_MEMBER_IDS: ${{ vars.METPLUS_SUPPORT_SLACK_MEMBER_IDS }}
+          METPLUS_SUPPORT_CALENDAR_ICS_URL: ${{ secrets.METPLUS_SUPPORT_CALENDAR_ICS_URL }}
+          ACTION: ${{ steps.action.outputs.action }}
+        run: >-
+          python "$SCRIPT" ${{ steps.action.outputs.options }}
+          --context-dir context prepare "$ACTION"
+          ${{ steps.action.outputs.command_options }}
+
+      # Documentation that Claude searches. No credentials are kept in these
+      # checkouts, since Claude can read the files in them.
+      - name: Check out METplus documentation and use cases
+        if: steps.prepare.outputs.draft == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: dtcenter/METplus
+          ref: develop
+          path: context/METplus
+          persist-credentials: false
+          sparse-checkout: |
+            docs
+            parm/use_cases
+      - name: Check out MET documentation
+        if: steps.prepare.outputs.draft == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: dtcenter/MET
+          ref: develop
+          path: context/MET
+          persist-credentials: false
+          sparse-checkout: docs
+      - name: Check out METcalcpy documentation
+        if: steps.prepare.outputs.draft == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: dtcenter/METcalcpy
+          ref: develop
+          path: context/METcalcpy
+          persist-credentials: false
+          sparse-checkout: docs
+      - name: Check out METplotpy documentation
+        if: steps.prepare.outputs.draft == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: dtcenter/METplotpy
+          ref: develop
+          path: context/METplotpy
+          persist-credentials: false
+          sparse-checkout: docs
+      - name: Check out METdataio documentation
+        if: steps.prepare.outputs.draft == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: dtcenter/METdataio
+          ref: develop
+          path: context/METdataio
+          persist-credentials: false
+          sparse-checkout: docs
+      - name: Check out METviewer documentation
+        if: steps.prepare.outputs.draft == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: dtcenter/METviewer
+          ref: develop
+          path: context/METviewer
+          persist-credentials: false
+          sparse-checkout: docs
+      - name: Check out METexpress documentation
+        if: steps.prepare.outputs.draft == 'true'
+        uses: actions/checkout@v6
+        with:
+          repository: dtcenter/METexpress
+          ref: main
+          path: context/METexpress
+          persist-credentials: false
+          sparse-checkout: docs
+
+      # Past discussions answered by the team, refreshed once a day.
+      - name: Get today's date
+        id: date
+        if: steps.prepare.outputs.draft == 'true'
+        run: echo "today=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+      - name: Restore past discussions
+        id: past
+        if: steps.prepare.outputs.draft == 'true'
+        uses: actions/cache@v4
+        with:
+          path: context/past_discussions
+          key: past-discussions-${{ steps.date.outputs.today }}
+      - name: Export past discussions
+        if: steps.prepare.outputs.draft == 'true' && steps.past.outputs.cache-hit != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python "$SCRIPT" --context-dir context export-past
+
+      - name: Install Claude Code
+        if: steps.prepare.outputs.draft == 'true'
+        run: npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+
+      # Only the Claude credential is passed to this step. The GitHub and
+      # Slack tokens are not, so they are out of reach of anything the
+      # discussion text might persuade Claude to do.
+      - name: Draft a response with Claude
+        if: steps.prepare.outputs.draft == 'true'
+        continue-on-error: true
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          CLAUDE_MODEL: ${{ vars.METPLUS_SUPPORT_CLAUDE_MODEL }}
+        run: python "$SCRIPT" --context-dir context draft
+
+      - name: Post the draft to Slack
+        if: always() && steps.prepare.outputs.draft == 'true'
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.METPLUS_SUPPORT_SLACK_CHANNEL_ID }}
+        run: python "$SCRIPT" ${{ steps.action.outputs.options }} --context-dir context post-draft
