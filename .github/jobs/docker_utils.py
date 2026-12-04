@@ -34,7 +34,7 @@ def get_data_repo(branch_name):
 
 def get_dockerhub_url(branch_name):
     data_repo = get_data_repo(branch_name)
-    return f'https://hub.docker.com/v2/repositories/{data_repo}/tags'
+    return f'https://hub.docker.com/v2/repositories/{data_repo}/tags?page_size=100'
 
 
 def _get_dockerhub_page(url, timeout):
