@@ -1,9 +1,6 @@
 #!/usr/bin/env python3
 
 ##KE Spectra plotting code
-##Written by Maria Frediani, NSF NCAR / RAL, 2022
-##Modifications by Will Mayfield, 2024
-##Modifications by Christina Kalb, 2025
 
 import os
 import sys
@@ -17,6 +14,7 @@ import matplotlib as mpl
 from netCDF4 import Dataset
 
 import metcalcpy.util.read_env_vars_in_config as readconfig
+
 
 def start_plot(dom_kmax, kmax, grid_res, **kwargs):
 
@@ -104,7 +102,7 @@ def start_plot(dom_kmax, kmax, grid_res, **kwargs):
 
     ax.set_xlabel('Wavenumber k')
     ax2.set_xlabel('Wavelength [km]')
-    ax.set_ylabel('KE error')
+    ax.set_ylabel(ytitle)
 
     return [ax, tt]
 
@@ -126,6 +124,8 @@ def main():
     ptitle = config_dict['plot_title']
     fname = config_dict['plot_filename']
     grid_km = config_dict['grid_km']
+    ytitle = config_dict['ytitle']
+    plot_var = config_dict['plot_var']
 
     # Make a plot directory if it doesn't exist
     plotdir = os.path.dirname(fname)
@@ -139,7 +139,7 @@ def main():
     for idx2,grid_diag_file in enumerate(grid_diag_files):#separate plot for forecast hours
 
         nc = Dataset(grid_diag_file, 'r')
-        var = 'error_power_spectrum_KENG_CTRL_P500_KENG_EXPT_P500'
+        var = plot_var
         eKE = nc.variables[var][:]
         eKEp1 = eKE
 
@@ -161,7 +161,7 @@ def main():
         # Plot
         # Start Plot
         if idx2 == 0:
-            ax, tt = start_plot(kmax, k[kmx], grid_km, title=ptitle)
+            ax, tt = start_plot(kmax, k[kmx], grid_km, title=ptitle,ytitle=ytitle)
         color_index = idx2
 
         #il = 0
