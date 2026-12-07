@@ -370,13 +370,8 @@
   },
   {
     "category": "short_range",
-    "index_list": "16-17",
+    "index_list": "16-18",
     "run": false
-  },
-  {
-    "category": "short_range",
-    "index_list": "18",
-    "run": true
   },
   {
     "category": "space_weather",
