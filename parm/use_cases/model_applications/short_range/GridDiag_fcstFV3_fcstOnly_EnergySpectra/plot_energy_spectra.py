@@ -140,35 +140,34 @@ def main():
 
         nc = Dataset(grid_diag_file, 'r')
         var = plot_var
-        eKE = nc.variables[var][:]
-        eKEp1 = eKE
+        eke = nc.variables[var][:]
+        ekep1 = eke
 
         fhr_full = nc.getncattr("lead_beg")
         fhr = fhr_full[0:2]
 
         # Set up the periodic domain
         # This follows from the paper Denis et al 2002 (MWR) and Durran et al 2017 (MWR)
-        eKE_kp1 = eKEp1[0:-2:2] + eKEp1[1:-1:2]
+        eke_kp1 = ekep1[0:-2:2] + ekep1[1:-1:2]
 
         # Setup k, kmx, kmax
-        eKE_dims = eKE_kp1.shape
-        k = np.arange(2, 2*eKE_dims[0] + 1, 2)
-        kmx = eKE_dims[0] - 1
-        kmax = eKE.shape[0] + 1
+        eke_dims = eke_kp1.shape
+        k = np.arange(2, 2*eke_dims[0] + 1, 2)
+        kmx = eke_dims[0] - 1
+        kmax = eke.shape[0] + 1
 
         # --------------------------------------------------------
         # --------------------------------------------------------
         # Plot
         # Start Plot
         if idx2 == 0:
-            ax, tt = start_plot(kmax, k[kmx], grid_km, ytitle, title=ptitle)
+            ax, _ = start_plot(kmax, k[kmx], grid_km, ytitle, title=ptitle)
         color_index = idx2
 
-        #il = 0
         lw = lwidth
 
         ax.plot(k[:kmx + 1],
-                eKE_kp1[:kmx + 1],
+                eke_kp1[:kmx + 1],
                 lw=lw,
                 ls=ls[0],
                 color=snsc.colors[color_index],
