@@ -111,7 +111,11 @@ model_applications/short_range/GridDiag_fcstFV3_fcstOnly_EnergySpectra.conf
 # This use case uses a Python script to perform plotting, specifically to create
 # an image of the output error spectra.  In order to create the plots, the script 
 # reads in the data output from GridDiag.  Then it sets up the plot axes and graphs
-# the error spectra. 
+# the error spectra.
+#
+# Note that the output from Grid-Diag writes one value per DCT band (k = 1 … N-1), and 
+# this plotting scritp contains two lines to add neighbouring bands in pairs and label 
+# each pair with its even wavenumber .
 #
 # .. dropdown:: parm/use_cases/model_applications/short_range/GridDiag_fcstFV3_fcstOnly_EnergySpectra/plot_energy_spectra.py
 # 

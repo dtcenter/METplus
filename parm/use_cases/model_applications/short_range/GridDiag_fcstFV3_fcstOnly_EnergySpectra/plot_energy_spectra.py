@@ -16,7 +16,7 @@ from netCDF4 import Dataset
 import metcalcpy.util.read_env_vars_in_config as readconfig
 
 
-def start_plot(dom_kmax, kmax, grid_res, **kwargs):
+def start_plot(dom_kmax, kmax, grid_res, ytitle, **kwargs):
 
     mpl.rcParams['font.size'] = 14
     plt.ion()
@@ -161,7 +161,7 @@ def main():
         # Plot
         # Start Plot
         if idx2 == 0:
-            ax, tt = start_plot(kmax, k[kmx], grid_km, title=ptitle,ytitle=ytitle)
+            ax, tt = start_plot(kmax, k[kmx], grid_km, ytitle, title=ptitle)
         color_index = idx2
 
         #il = 0
