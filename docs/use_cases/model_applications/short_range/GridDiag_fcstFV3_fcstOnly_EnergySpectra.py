@@ -179,4 +179,4 @@ model_applications/short_range/GridDiag_fcstFV3_fcstOnly_EnergySpectra.conf
 #   Navigate to the :ref:`quick-search` page to discover other similar use cases.
 #
 #
-# sphinx_gallery_thumbnail_path = '_static/short-range-GridDiag_fcstFV3_fcstOnly_EnergySpectra.png'
+# sphinx_gallery_thumbnail_path = '_static/short_range-GridDiag_fcstFV3_fcstOnly_EnergySpectra.png'
