@@ -39,8 +39,10 @@ SONAR_PROJECT_VERSION=$(cat metplus/VERSION)
 #
 if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
   export SONAR_REFERENCE_BRANCH=$GITHUB_BASE_REF
-  # Setting this switches the scan from branch mode to pull request mode
-  export SONAR_PULLREQUEST_KEY=$PULL_REQUEST_NUMBER
+  if [ -z "$PULL_REQUEST_NUMBER" ] || [ -z "$GITHUB_HEAD_REF" ]; then
+    echo "ERROR: ${0} -> \$PULL_REQUEST_NUMBER and \$GITHUB_HEAD_REF required for pull_request events!"
+    exit 1
+  fi
 elif [ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]; then
   export SONAR_REFERENCE_BRANCH=$WD_REFERENCE_BRANCH
 else
@@ -54,13 +56,11 @@ sed -e "s|SONAR_PROJECT_VERSION|$SONAR_PROJECT_VERSION|" \
     -e "s|SONAR_TOKEN|$SONAR_TOKEN|" \
     $SONAR_PROPERTIES_DIR/$SONAR_PROPERTIES > $SONAR_PROPERTIES
 
-# Scan a pull request as a pull request when its number is known, so that new
-# code is the diff against the base and issue statuses transfer on merge.
-# On a pull request, $SOURCE_BRANCH is refs/pull/<N>/merge, so take the head
-# branch name from $GITHUB_HEAD_REF instead.
-if [ -n "$SONAR_PULLREQUEST_KEY" ]; then
-  echo "Scanning pull request ${SONAR_PULLREQUEST_KEY}: ${GITHUB_HEAD_REF} into ${SONAR_REFERENCE_BRANCH}"
-  echo "sonar.pullrequest.key=${SONAR_PULLREQUEST_KEY}" >> $SONAR_PROPERTIES
+# Scan pull requests in pull request mode so issue statuses carry over on merge.
+# $SOURCE_BRANCH is refs/pull/<N>/merge here, so use $GITHUB_HEAD_REF instead.
+if [ "$GITHUB_EVENT_NAME" == "pull_request" ]; then
+  echo "Scanning pull request ${PULL_REQUEST_NUMBER}: ${GITHUB_HEAD_REF} into ${SONAR_REFERENCE_BRANCH}"
+  echo "sonar.pullrequest.key=${PULL_REQUEST_NUMBER}" >> $SONAR_PROPERTIES
   echo "sonar.pullrequest.branch=${GITHUB_HEAD_REF}" >> $SONAR_PROPERTIES
   echo "sonar.pullrequest.base=${SONAR_REFERENCE_BRANCH}" >> $SONAR_PROPERTIES
 else

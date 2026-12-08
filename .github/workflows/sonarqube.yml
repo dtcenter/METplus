@@ -91,7 +91,7 @@ jobs:
       env:
         SOURCE_BRANCH: ${{ steps.get_branch_name.outputs.branch_name }}
         WD_REFERENCE_BRANCH: ${{ github.event.inputs.reference_branch }}
-        # Empty unless this run was triggered by a pull request
+        # Set only for pull_request events
         PULL_REQUEST_NUMBER: ${{ github.event.pull_request.number }}
         SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

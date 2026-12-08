@@ -123,7 +123,7 @@ sed -e "s|SONAR_PROJECT_VERSION|$SONAR_PROJECT_VERSION|" \
     -e "s|SONAR_TOKEN|$SONAR_TOKEN|" \
     $SCRIPT_DIR/$SONAR_PROPERTIES > $SONAR_PROPERTIES
 
-# This path scans a branch, tag or hash, never a pull request
+# Manual scans are never of a pull request
 echo "sonar.branch.name=${1}" >> $SONAR_PROPERTIES
 
 # Run SonarQube scan for Python code
