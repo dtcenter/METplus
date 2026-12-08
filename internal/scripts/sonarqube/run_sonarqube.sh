@@ -121,8 +121,10 @@ SONAR_PROPERTIES=sonar-project.properties
 sed -e "s|SONAR_PROJECT_VERSION|$SONAR_PROJECT_VERSION|" \
     -e "s|SONAR_HOST_URL|$SONAR_HOST_URL|" \
     -e "s|SONAR_TOKEN|$SONAR_TOKEN|" \
-    -e "s|SONAR_BRANCH_NAME|${1}|" \
     $SCRIPT_DIR/$SONAR_PROPERTIES > $SONAR_PROPERTIES
+
+# Manual scans are never of a pull request
+echo "sonar.branch.name=${1}" >> $SONAR_PROPERTIES
 
 # Run SonarQube scan for Python code
 run_command "${SONARQUBE_SCANNER_BIN}/sonar-scanner"
