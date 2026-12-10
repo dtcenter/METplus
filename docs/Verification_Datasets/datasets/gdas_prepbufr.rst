@@ -37,7 +37,9 @@ Starting and/or ending dates
 Data latency
   ~1 week
 
-  For a near-realtime archive (but shorter retention period, see: https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod)
+  For a near-realtime archive (but shorter retention period), see NOMADS: https://nomads.ncep.noaa.gov/pub/data/nccf/com/obsproc/prod
+
+  NCEP moved prepbufr files from the GFS product to the obsproc product, so each file is in a directory named for its system and date, e.g. ``obsproc/prod/gdas.YYYYMMDD/gdas.tHHz.prepbufr.nr``.
 
 Variables available
   Temperature, sea surface temperature, wind, geopotential height, visibility, and moisture
