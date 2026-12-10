@@ -26,6 +26,7 @@ The following Python packages are required to run the tests.
 * **pillow**: Required diff utility tests
 * **pdf2image**: Required for diff utility tests
 * **pandas**: Required for diff utility tests
+* **requests**: Required for DataIngest wrapper and HTTP download tests
 * **pytest-cov** (optional): Only if generating code coverage stats
 
 Running
