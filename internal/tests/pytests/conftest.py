@@ -3,16 +3,37 @@ import pytest
 import sys
 import os
 import shutil
+import gzip
+import bz2
+import zipfile
 from datetime import datetime, timedelta
 from unittest import mock
 from pathlib import Path
 from netCDF4 import Dataset
 
-# add METplus directory to path so the wrappers and utilities can be found
-metplus_dir = str(Path(__file__).parents[3])
-sys.path.insert(0, os.path.abspath(metplus_dir))
+# add METplus directory to the front of the path so the wrappers and utilities
+# are imported from the source code. If METPLUS_TEST_INSTALLED is set, add it
+# to the end instead so an installed metplus package is imported, but tests
+# can still import from internal.tests.pytests
+metplus_dir = Path(__file__).parents[3].resolve()
+test_installed = os.environ.get('METPLUS_TEST_INSTALLED')
+if test_installed:
+    sys.path.append(str(metplus_dir))
+else:
+    sys.path.insert(0, str(metplus_dir))
 
+import metplus
 from metplus.util import config_metplus
+
+if (test_installed and
+        Path(metplus.__file__).resolve().is_relative_to(metplus_dir)):
+    print("ERROR: METPLUS_TEST_INSTALLED is set but metplus was imported from "
+          f"{metplus.__file__}. Install the metplus package and call pytest "
+          "directly instead of 'python -m pytest', which adds the current "
+          "directory to the path")
+    sys.exit(1)
+
+from fake_data_files import EMPTY_FILES, TEXT_FILES, COMPRESSED_FILES
 
 output_base = os.environ.get("METPLUS_TEST_OUTPUT_BASE")
 if not output_base:
@@ -262,17 +283,44 @@ def make_empty(tmp_path, file_name='fake.txt'):
     return file_path
 
 
+@pytest.fixture(scope="session")
+def fake_data_dir(tmp_path_factory):
+    """!Write the fake input files listed in fake_data_files.py to a temporary
+    directory that is shared by all tests in the session. Tests should only
+    read from this directory.
+
+    @returns path to the directory containing the fake input files
+    """
+    data_dir = tmp_path_factory.mktemp('data')
+
+    for rel_path in EMPTY_FILES:
+        make_empty(data_dir, rel_path)
+
+    for rel_path, content in TEXT_FILES.items():
+        make_empty(data_dir, rel_path).write_text(content)
+
+    for rel_path in COMPRESSED_FILES:
+        file_path = make_empty(data_dir, rel_path)
+        if file_path.suffix == '.gz':
+            file_path.write_bytes(gzip.compress(b''))
+        elif file_path.suffix == '.bz2':
+            file_path.write_bytes(bz2.compress(b''))
+        elif file_path.suffix == '.zip':
+            with zipfile.ZipFile(file_path, 'w') as zip_file:
+                zip_file.writestr(file_path.stem, '')
+
+    return data_dir
+
+
 @pytest.fixture(scope="function")
-def get_test_data_dir():
-    """!Get path to directory containing test data.
+def get_test_data_dir(fake_data_dir):
+    """!Get path to directory containing fake input files written by the
+    fake_data_dir fixture.
     """
     def get_test_data_path(subdir=None):
-        internal_tests_dir = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), os.pardir, 'data')
-        )
         if subdir:
-            internal_tests_dir = os.path.join(internal_tests_dir, subdir)
-        return internal_tests_dir
+            return os.path.join(fake_data_dir, subdir)
+        return str(fake_data_dir)
 
     return get_test_data_path
 
