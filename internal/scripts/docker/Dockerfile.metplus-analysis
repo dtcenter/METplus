@@ -13,4 +13,4 @@ ARG METPLOTPY_VERSION
 RUN git clone --branch "$METDATAIO_VERSION" https://github.com/dtcenter/METdataio \
     && git clone --branch "$METCALCPY_VERSION" https://github.com/dtcenter/METcalcpy \
     && git clone --branch "$METPLOTPY_VERSION" https://github.com/dtcenter/METplotpy \
-    && pip install --only-binary :all: ./METdataio ./METcalcpy ./METplotpy
+    && pip install --only-binary :all: ./METcalcpy ./METdataio ./METplotpy
