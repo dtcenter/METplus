@@ -8,9 +8,9 @@ ARG METDATAIO_VERSION
 ARG METCALCPY_VERSION
 ARG METPLOTPY_VERSION
 
+# Each package declares its own dependencies, so install all three in a single
+# pip call to let the resolver satisfy their requirements together.
 RUN git clone --branch "$METDATAIO_VERSION" https://github.com/dtcenter/METdataio \
-    && pip install --only-binary :all: -r METdataio/requirements.txt && pip install METdataio/. \
     && git clone --branch "$METCALCPY_VERSION" https://github.com/dtcenter/METcalcpy \
-    && pip install --only-binary :all: -r METcalcpy/requirements.txt && pip install METcalcpy/. \
     && git clone --branch "$METPLOTPY_VERSION" https://github.com/dtcenter/METplotpy \
-    && pip install --only-binary :all: -r METplotpy/requirements.txt && pip install METplotpy/.
+    && pip install --only-binary :all: ./METdataio ./METcalcpy ./METplotpy
