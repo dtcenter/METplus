@@ -14,6 +14,7 @@ are pushed to GitHub. These tasks include:
 * Comparing use case output to truth data
 * Creating/Updating Docker data volumes with truth data to use in comparisons
 * Reviewing pull requests and responding to requests with Claude Code
+* Posting GitHub Discussions to Slack with draft responses from Claude Code
 
 GitHub Actions Workflows
 ========================
@@ -514,6 +515,181 @@ maintainers of the METplus component repositories.
 Each workflow sets a job timeout. The review workflow additionally cancels any
 superseded run for the same pull request, and the review action limits the
 number of turns Claude may take.
+
+.. _cg-ci-discussion-slack:
+
+Discussion Slack (discussion_slack.yml)
+---------------------------------------
+
+This workflow posts each new
+`METplus GitHub Discussion <https://github.com/dtcenter/METplus/discussions>`_
+to the **#metplus-user-support** channel of the DTC Slack workspace, keeping
+all of the Slack messages about a discussion in a single thread. It also has
+Claude draft a response for the support team to review, and it tags the team
+member assigned to provide the initial response. Its logic is in
+*.github/jobs/discussion_slack/*. It was added in
+`dtcenter/METplus#3445 <https://github.com/dtcenter/METplus/issues/3445>`_,
+which records the design decisions.
+
+Claude's drafts are posted **only to Slack**, never to the discussion. A team
+member reviews the draft, corrects it as needed, and posts the actual reply
+on GitHub.
+
+Discussions in the **Announcements**, **Release Acceptance Testing**, and
+**Polls** categories are skipped, since they are not support requests.
+
+What it posts
+^^^^^^^^^^^^^
+
+- **New discussion:** a message with the title, category, author, and link,
+  which tags the support assignee and gives the date the initial response is
+  due. Claude's draft of the initial response follows in its thread.
+- **New comment from a user outside the team:** the comment, followed by
+  Claude's draft of a response, in the discussion's thread. Comments from the
+  METplus team, meaning authors whose GitHub association with the repository
+  is **OWNER**, **MEMBER**, or **COLLABORATOR**, are not posted, since the
+  team already receives GitHub notifications for them.
+- **Discussion marked or unmarked as answered:** a note in the thread, and
+  the opening message is marked as answered (or unmarked) so the status is
+  visible from the channel.
+- **Reminders:** see :ref:`cg-ci-discussion-slack-reminders`.
+
+The thread for a discussion is found again by searching the channel near the
+time the discussion was created for the opening message, which carries the
+discussion number in its Slack message metadata. Nothing is stored between
+runs. For a discussion created before this workflow was in use, a new
+message is posted instead.
+
+Support assignee
+^^^^^^^^^^^^^^^^
+
+The support assignments are read on every run from the shared METplus team
+Google Calendar, where each workday has one all-day event titled
+**METplus Support: <Name>**. Recurring events are expanded and changes to
+single occurrences, such as those made for travel, are applied.
+
+A discussion should receive an initial response on the following workday,
+with 5pm Mountain Time as the cutoff between days, so each workday's assignee
+owns the discussions posted in the window ending at 5pm the previous day:
+
+.. list-table::
+   :header-rows: 1
+
+   * - Assignee
+     - Owns discussions posted (Mountain Time)
+   * - Monday
+     - Thursday 5pm to Sunday 5pm
+   * - Tuesday
+     - Sunday 5pm to Monday 5pm
+   * - Wednesday
+     - Monday 5pm to Tuesday 5pm
+   * - Thursday
+     - Tuesday 5pm to Wednesday 5pm
+   * - Friday
+     - Wednesday 5pm to Thursday 5pm
+
+The due date is the first day with a **METplus Support:** event after the
+day the discussion was posted, so weekends and holidays, which have no
+assignment, are skipped. The assignee's name is matched to a Slack member by
+their Slack full name or display name, unless it is listed in the
+**METPLUS_SUPPORT_SLACK_MEMBER_IDS** variable described below.
+
+.. _cg-ci-discussion-slack-reminders:
+
+Reminders
+^^^^^^^^^
+
+A discussion is waiting on the team when it is open, not answered, and its
+most recent post is from a user outside the team. Each workday at 5pm
+Mountain Time, the workflow posts a reminder in the thread of each discussion
+that is waiting on the team past its due date, tagging the assignee for that
+due date. The due date is computed from the most recent post, so a follow-up
+question from the user starts a new due date. Reminders stop when a team
+member posts, or the discussion is answered or closed. Only discussions
+created in the last 90 days are considered.
+
+GitHub schedules workflows in UTC, so the workflow is scheduled at both 23:00
+and 00:00 UTC and sends reminders only from 5pm Mountain Time onward, which
+covers both MST and MDT. A discussion receives at most one reminder per day.
+
+Claude's drafts
+^^^^^^^^^^^^^^^
+
+Claude Code runs in restricted mode with only the read-only Read, Grep, and
+Glob tools, confined to a directory holding:
+
+- The documentation of every METplus component, from sparse checkouts of the
+  **develop** branch (**main** for METexpress), and the METplus use case
+  configuration files.
+- Past discussions whose accepted answer was written by the team, fetched
+  with the GitHub GraphQL API and cached for a day.
+- The discussion being answered.
+
+Discussion text is written by anyone on GitHub, so it is treated as untrusted
+data. The step that runs Claude receives only the Claude credential, not the
+GitHub or Slack tokens, and none of the checkouts keep their Git credentials.
+Claude's output is only ever posted to Slack. When Claude has notes for the
+reviewer, such as claims to double check, they are posted as a separate
+message after the draft.
+
+The prompt is in *.github/jobs/discussion_slack/prompt.md*. The version of
+Claude Code is pinned in the workflow file, so updating it is a reviewed
+change.
+
+Configuration
+^^^^^^^^^^^^^
+
+The workflow uses these repository settings:
+
+- **SLACK_BOT_TOKEN** (secret): the bot token of a Slack app installed in the
+  DTC workspace and invited to the channel, with the **chat:write**,
+  **channels:history** (**groups:history** for a private channel), and
+  **users:read** scopes.
+- **METPLUS_SUPPORT_CALENDAR_ICS_URL** (secret): the secret address in iCal
+  format of the shared METplus team calendar.
+- **CLAUDE_CODE_OAUTH_TOKEN** (secret): the same organization secret used by
+  the :ref:`cg-ci-claude` workflows, with the same billing considerations.
+- **METPLUS_SUPPORT_SLACK_CHANNEL_ID** (variable): the ID of the
+  **#metplus-user-support** channel.
+- **METPLUS_SUPPORT_SLACK_MEMBER_IDS** (variable, optional): a JSON object
+  mapping a calendar name to a Slack member ID, for names that do not match
+  a Slack profile, e.g. :code:`{"Jane Doe": "U01234567"}`.
+- **METPLUS_SUPPORT_CLAUDE_MODEL** (variable, optional): the Claude model to
+  use, if not the Claude Code default.
+
+This workflow replaces the discussion notifications of the GitHub app for
+Slack. Once it is in use, turn those off by running this in the
+**#metplus-user-support** channel, which leaves any other subscribed features
+in place:
+
+.. code-block:: none
+
+   /github unsubscribe dtcenter/METplus discussions
+
+To turn them back on, run :code:`/github subscribe dtcenter/METplus discussions`.
+
+Testing
+^^^^^^^
+
+The unit tests in *.github/jobs/discussion_slack/* run when a pull request
+changes the workflow or its script. To run them locally::
+
+    pip install -r .github/jobs/discussion_slack/requirements.txt pytest
+    python -m pytest .github/jobs/discussion_slack
+
+Discussion and schedule events always run the copy of the workflow on the
+default branch, so a change cannot be exercised by those events from a
+feature branch. Instead, use **Run workflow** on the **Actions** tab, which
+can run **created** or **comment** for an existing discussion number, or
+**remind**. With **dry_run** checked, which is the default, the Slack
+messages, including Claude's draft, are printed in the log instead of being
+posted, and a dry run of **remind** ignores the 5pm and workday checks.
+Note that the log of a public repository can be read by anyone.
+
+The script can also be run locally with :code:`--dry-run`, with
+:code:`GITHUB_TOKEN` set and the calendar read from a local file named by
+:code:`METPLUS_SUPPORT_CALENDAR_ICS_FILE`. See the script's
+:code:`--help` for its subcommands.
 
 Release Published (release_published.yml) - DEPRECATED
 ------------------------------------------------------
