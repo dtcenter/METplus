@@ -279,7 +279,8 @@ Exit Status of run_metplus.py (v13.0.0)
 ---------------------------------------
 
 The exit status of *run_metplus.py* changed in METplus 13.0.0
-(`#2858 <https://github.com/dtcenter/METplus/issues/2858>`_).
+(`#2858 <https://github.com/dtcenter/METplus/issues/2858>`_,
+`PR #3344 <https://github.com/dtcenter/METplus/pull/3344>`_).
 A run that completes with errors now exits with 2 instead of 1.
 Scripts or workflow managers that check for a specific exit status must be
 updated. Checking for any non-zero value works with all versions.
