@@ -15695,7 +15695,11 @@ METplus Configuration Glossary
      | *Used by:* WaveletStat
 
    EXIT_IF_WARN
-     Immediately exit METplus run when a warning message is encountered.
+     Immediately exit METplus run when METplus logs a warning message.
+     The run stops and reports an error.
+     Only warnings logged by METplus are checked.
+     Warnings in the output of the MET tools are not checked and do not
+     cause the run to exit.
 
      | *Used by:* All
 
