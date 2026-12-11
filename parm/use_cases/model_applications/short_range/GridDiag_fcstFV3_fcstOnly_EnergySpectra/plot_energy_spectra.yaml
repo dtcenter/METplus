@@ -1,0 +1,5 @@
+plot_title: 'FV3 3km CONUS spectra Multiple Leads'
+plot_filename: !ENV '${PLOT_OUTPUT_DIR}/GridDiag_fcstFV3_fcstOnly_EnergySpectra/plots/Grid_Diag_Spectra_FV3_multiple_leads.png'
+grid_km: 3
+ytitle: 'J/kg'
+plot_var: 'error_power_spectrum_KENG_CTRL_P500_KENG_EXPT_P500'
