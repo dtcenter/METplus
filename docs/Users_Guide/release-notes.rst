@@ -95,6 +95,9 @@ METplus Version 13.0.0 Release Notes (2027-01-06)
        (`#2306 <https://github.com/dtcenter/METplus/issues/2306>`_)
      * Add support for setting file_type in the fcst and obs dictionaries for all wrappers that support it
        (`#2570 <https://github.com/dtcenter/METplus/issues/2570>`_)
+     * **Replace the produtil configuration handling to remove the sqlite3 dependency and change the exit status of run_metplus.py**
+       (`#2858 <https://github.com/dtcenter/METplus/issues/2858>`_,
+       `PR #3344 <https://github.com/dtcenter/METplus/pull/3344>`_)
      * Error when deprecated `LOOP_ORDER` config settings are set
        (`#3109 <https://github.com/dtcenter/METplus/issues/3109>`_)
      * Resolve 10 SonarQube Reliability issues in METplus's develop branch
