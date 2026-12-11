@@ -275,6 +275,41 @@ be generated unless the following is added::
 
 If neither **GRID_STAT_MASK_GRID** nor **GRID_STAT_MASK_POLY** are set, then *FULL* output will be generated.
 
+Exit Status of run_metplus.py (v13.0.0)
+---------------------------------------
+
+The exit status of *run_metplus.py* changed in METplus 13.0.0
+(`#2858 <https://github.com/dtcenter/METplus/issues/2858>`_,
+`PR #3344 <https://github.com/dtcenter/METplus/pull/3344>`_).
+A run that completes with errors now exits with 2 instead of 1.
+Scripts or workflow managers that check for a specific exit status must be
+updated. Checking for any non-zero value works with all versions.
+
+.. list-table::
+   :widths: 50 25 25
+   :header-rows: 1
+
+   * - Result
+     - Before 13.0.0
+     - 13.0.0
+   * - Run completed without errors
+     - 0
+     - 0
+   * - Run completed with errors
+     - 1
+     - 2
+   * - Run stopped by an unexpected error
+     - 2
+     - 3
+   * - Usage statement printed because no arguments were given
+     - 2
+     - 1
+   * - Usage statement printed because help was requested (-h)
+     - 2
+     - 0
+
+A run stopped by :term:`EXIT_IF_WARN`, which was added in 13.0.0, exits with 2.
+
 Renamed Configuration Variables (v13.0.0)
 -----------------------------------------
 
