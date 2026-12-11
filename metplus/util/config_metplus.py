@@ -21,7 +21,7 @@ from pathlib import Path
 import uuid
 
 from .constants import RUNTIME_CONFS, MISSING_DATA_VALUE
-from .exceptions import MPWarningError
+from .exceptions import MPWarningError, ConfigReferenceError
 from .string_template_substitution import do_string_sub
 from .string_manip import getlist, remove_quotes
 from .string_manip import validate_thresholds, find_indices_in_config_section
@@ -85,6 +85,13 @@ _NOT_FOUND = object()
 
 # max depth of recursion for variable substitution to prevent infinite loops
 _MAX_INTERP_DEPTH = 10
+
+# name of a METplus config variable that can be referenced as {NAME} in the
+# value of another config variable. Config variable names are uppercase.
+# Filename template tags, e.g. {init?fmt=%Y}, {lead?fmt=%3H}, {custom},
+# {basin}, {level}, are lowercase or contain ?, so they do not match and are
+# left for do_string_sub to fill in later.
+_CONFIG_VAR_NAME_REGEX = re.compile(r'[A-Z][A-Z0-9_]*')
 
 # set all loggers to use UTC
 logging.Formatter.converter = time.gmtime
@@ -669,8 +676,33 @@ class METplusConfig(object):
                 self._conf.remove_option('config', current_var)
 
     def _substitute_raw_template(self, sec, in_template, default='', count=0,
-                                 keep_double_slash=False, extra_vars=None):
-        """Apply METplus variable substitution to a raw template string."""
+                                 keep_double_slash=False, extra_vars=None,
+                                 chain=()):
+        """!Apply METplus variable substitution to a raw template string.
+        Replace each {KEY} where KEY is a key of extra_vars with its value,
+        each {NAME} where NAME is a METplus config variable with its value,
+        and each {ENV[NAME]} with the value of environment variable NAME.
+        Leave filename template tags, e.g. {init?fmt=%Y} or {custom}, for
+        do_string_sub to fill in later.
+
+        @param sec section of the config to look for referenced variables
+         before looking in the [config] section
+        @param in_template string to substitute values into
+        @param default value passed to getraw for referenced variables
+        @param count number of levels of recursion, to prevent infinite
+         recursion
+        @param keep_double_slash if True, do not replace // with /
+        @param extra_vars dictionary of values to substitute that take
+         precedence over config variables at every level of recursion
+        @param chain tuple of (section, name) of the config variables being
+         resolved, outermost first. The last one contains in_template. Used
+         to report the item that contains a reference that cannot be resolved
+         and to detect circular references.
+        @returns string with values substituted
+        @raises ConfigReferenceError if an environment variable that is not
+         set, an uppercase name that is not a config variable, or a malformed
+         {ENV[...]} is referenced, or if a reference is circular
+        """
         if count >= _MAX_INTERP_DEPTH:
             self.logger.error("Could not resolve getraw - check for circular "
                               "references in METplus configuration variables")
@@ -678,21 +710,10 @@ class METplusConfig(object):
 
         match_list = re.findall(r'\{([^}{]*)\}', in_template)
         for var_name in match_list:
-            if extra_vars and var_name in extra_vars:
-                value = str(extra_vars[var_name])
-            elif self.has_option(sec, var_name):
-                value = self.getraw(sec, var_name, default, count+1,
-                                    keep_double_slash=keep_double_slash,
-                                    extra_vars=extra_vars)
-            elif self.has_option('config', var_name):
-                value = self.getraw('config', var_name, default, count+1,
-                                    keep_double_slash=keep_double_slash,
-                                    extra_vars=extra_vars)
-            elif var_name.startswith('ENV[') and var_name.endswith(']'):
-                value = os.environ.get(var_name[4:-1])
-            else:
-                value = None
-
+            value = self._get_reference_value(sec, var_name, in_template,
+                                              default, count,
+                                              keep_double_slash, extra_vars,
+                                              chain)
             if value is None:
                 continue
             in_template = in_template.replace(f"{{{var_name}}}", value)
@@ -702,12 +723,95 @@ class METplusConfig(object):
 
         return in_template
 
+    def _get_reference_value(self, sec, var_name, in_template, default,
+                             count, keep_double_slash, extra_vars, chain):
+        """!Get the value to substitute for a {var_name} reference found in
+        in_template. See _substitute_raw_template for the arguments.
+
+        @returns value to substitute, or None to leave {var_name} in place,
+         e.g. for a filename template tag
+        @raises ConfigReferenceError if the reference cannot be resolved
+        """
+        if extra_vars and var_name in extra_vars:
+            return str(extra_vars[var_name])
+
+        for var_sec in (sec, 'config'):
+            if not self.has_option(var_sec, var_name):
+                continue
+
+            key = (var_sec, var_name)
+            if key in chain:
+                cycle = chain[chain.index(key):] + (key,)
+                raise ConfigReferenceError(
+                    'Circular reference in METplus configuration variables: '
+                    + ' -> '.join(f'[{s}] {n}' for s, n in cycle)
+                )
+            return self._getraw(var_sec, var_name, default, count+1,
+                                sub_vars=True,
+                                keep_double_slash=keep_double_slash,
+                                extra_vars=extra_vars,
+                                chain=chain + (key,))
+
+        if var_name.startswith('ENV['):
+            env_name = var_name[4:-1] if var_name.endswith(']') else ''
+            if not env_name:
+                raise ConfigReferenceError(
+                    f'{self._describe_item(chain, in_template)} contains '
+                    'malformed environment variable reference '
+                    f'{{{var_name}}}. Use {{ENV[NAME]}} to reference '
+                    'environment variable NAME'
+                )
+            value = os.environ.get(env_name)
+            if value is None:
+                raise ConfigReferenceError(
+                    f'{self._describe_item(chain, in_template)} references '
+                    f'environment variable {env_name} as {{{var_name}}}, '
+                    'but it is not set in the environment'
+                )
+            return value
+
+        # an uppercase name is a reference to a config variable unless every
+        # occurrence is written ${NAME}, which is left for MET or the shell
+        if (_CONFIG_VAR_NAME_REGEX.fullmatch(var_name) and
+                re.search(rf'(?<!\$)\{{{var_name}\}}', in_template)):
+            raise ConfigReferenceError(
+                f'{self._describe_item(chain, in_template)} references '
+                f'{{{var_name}}}, but {var_name} is not a defined METplus '
+                'configuration variable'
+            )
+
+        return None
+
+    @staticmethod
+    def _describe_item(chain, in_template):
+        """!Describe the config item that contains a reference for an
+        error message, e.g. "[config] OUTPUT_BASE (read through [config]
+        LOG_DIR)".
+
+        @param chain tuple of (section, name) of the config variables being
+         resolved, outermost first
+        @param in_template string containing the reference, used if chain
+         is empty
+        @returns description of the item
+        """
+        if not chain:
+            return f"Value '{in_template}'"
+
+        item_sec, item_name = chain[-1]
+        desc = f'[{item_sec}] {item_name}'
+        if len(chain) > 1:
+            desc += (' (read through '
+                     + ' -> '.join(f'[{s}] {n}' for s, n in chain[:-1]) + ')')
+        return desc
+
     def _get_existing_option_value(self, sec, name):
-        """Return raw value from section/config fallback or raise NoOptionError."""
+        """Return the section the option was found in and its raw value,
+        looking in [config] if it is not found in sec,
+        or raise NoOptionError."""
         if self.has_option(sec, name):
-            return self._getraw_nosub(sec, name)
+            return sec, self._getraw_nosub(sec, name)
         if sec != 'config' and self.has_option('config', name):
-            return self._getraw_nosub('config', name)
+            return 'config', self._getraw_nosub('config', name)
         raise NoOptionError(name, sec)
 
     def strinterp(self, sec, string, **kwargs):
@@ -755,12 +859,26 @@ class METplusConfig(object):
              precedence over config variables at every level of recursion
             @returns Raw string or empty string if function calls itself too
              many times
+            @raises ConfigReferenceError if the value references a variable
+             that cannot be resolved. See _substitute_raw_template.
         """
         # if requested section is in the list of sections that are no longer
         # used, look in the [config] section for the variable
         if sec in self.OLD_SECTIONS:
             sec = 'config'
 
+        return self._getraw(sec, opt, default, count, sub_vars=sub_vars,
+                            keep_double_slash=keep_double_slash,
+                            extra_vars=extra_vars, chain=((sec, opt),))
+
+    def _getraw(self, sec, opt, default, count, sub_vars, keep_double_slash,
+                extra_vars, chain):
+        """!Helper for getraw. See getraw for the arguments.
+
+        @param chain tuple of (section, name) of the config variables being
+         resolved, outermost first, ending with (sec, opt). See
+         _substitute_raw_template.
+        """
         in_template = self._getraw_nosub(sec, opt, '')
         # if default is set but variable was not, set variable to default value
         if not in_template and default:
@@ -776,7 +894,8 @@ class METplusConfig(object):
                                              default=default,
                                              count=count,
                                              keep_double_slash=keep_double_slash,
-                                             extra_vars=extra_vars)
+                                             extra_vars=extra_vars,
+                                             chain=chain)
 
     def check_default(self, sec, name, default):
         """! helper function for get methods, report error and raise
@@ -863,10 +982,13 @@ class METplusConfig(object):
 
     def getdir_nocheck(self, dir_name, default=None):
         try:
-            raw_value = self._get_existing_option_value('config', dir_name)
-            return self._substitute_raw_template('config',
-                                                 raw_value,
-                                                 keep_double_slash=False)
+            item_sec, raw_value = (
+                self._get_existing_option_value('config', dir_name)
+            )
+            return self._substitute_raw_template(
+                'config', raw_value, keep_double_slash=False,
+                chain=((item_sec, dir_name),)
+            )
         except NoOptionError:
             if default is None:
                 raise
@@ -879,10 +1001,11 @@ class METplusConfig(object):
             sec = 'config'
 
         try:
-            raw_value = self._get_existing_option_value(sec, name)
+            item_sec, raw_value = self._get_existing_option_value(sec, name)
             return self._substitute_raw_template(sec,
                                                  raw_value,
-                                                 keep_double_slash=False)
+                                                 keep_double_slash=False,
+                                                 chain=((item_sec, name),))
         except NoOptionError:
             if default is None:
                 raise
@@ -903,8 +1026,9 @@ class METplusConfig(object):
             sec = 'config'
 
         try:
-            raw_value = self._get_existing_option_value(sec, name)
-            return self._substitute_raw_template(sec, raw_value)
+            item_sec, raw_value = self._get_existing_option_value(sec, name)
+            return self._substitute_raw_template(sec, raw_value,
+                                                 chain=((item_sec, name),))
         except NoOptionError:
             # if config variable is not set
             self.check_default(sec, name, default)
