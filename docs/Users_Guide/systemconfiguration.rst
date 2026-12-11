@@ -2055,8 +2055,10 @@ supported and in which variables.
 Some of these wrappers also support a **level** tag. It is the number in the
 field level, treated as a number of hours so that it is formatted like a
 forecast lead. For example, a level of A06 with {level?fmt=%2H} gives 06.
-A letter at the start of the level is removed, the first value of a range
-such as P500-850 is used, and a level that is not a number gives 0.
+A letter at the start of the level is removed, and a level that is a range,
+such as P500-850, or is not a number gives 0. The RegridDataPlane wrapper
+does not fall back to 0 in its output template, so use a numeric level when
+the level tag is used there.
 
 .. _filename_template_tags_wrappers:
 
