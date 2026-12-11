@@ -19,7 +19,8 @@ is broken down into the following development cycles for each component:
 1. **Beta1** releases for the METplus components occurred around 2026-02-05.
 2. **Beta2** releases for the METplus components occurred around 2026-05-08.
 3. **Release Candidate 1** releases occurred around 2026-11-16.
-4. **Official Release** releases are scheduled for the week of 2026-12-09.
+4. **Release Candidate 2** releases are scheduled for 2026-12-11.
+5. **Official Release** releases are scheduled for 2027-01-06.
 
 .. include:: existing_builds.rst
 
@@ -46,8 +47,37 @@ describes the bugfix, enhancement, or new feature.
 Important issues are listed **in bold** for emphasis.
 
 
-METplus Version 13.0.0 RC 1 Release Notes (2026-11-16)
+METplus Version 13.0.0 RC 2 Release Notes (2026-12-11)
 ------------------------------------------------------
+
+  .. dropdown:: Enhancements
+
+     None
+
+  .. dropdown:: Bugfix
+
+     None
+
+  .. dropdown:: New Wrappers
+
+     None
+
+  .. dropdown:: New Use Cases
+
+     None
+
+  .. dropdown:: Documentation
+
+     * List supported filename template tags for each wrapper
+       (`#2903 <https://github.com/dtcenter/METplus/issues/2903>`_)
+
+  .. dropdown:: Build, repository, and test
+
+     None
+
+
+METplus Version 13.0.0 Release Notes (2027-01-06)
+-------------------------------------------------
 
   .. dropdown:: Enhancements
 
@@ -55,12 +85,32 @@ METplus Version 13.0.0 RC 1 Release Notes (2026-11-16)
        (`#1655 <https://github.com/dtcenter/METplus/issues/1655>`_)
      * Add config option to fail if output already exists
        (`#2110 <https://github.com/dtcenter/METplus/issues/2110>`_)
+     * Add support for missing PointStat and EnsembleStat config options
+       (`#2306 <https://github.com/dtcenter/METplus/issues/2306>`_)
+     * Add support for setting file_type in the fcst and obs dictionaries for all wrappers that support it
+       (`#2570 <https://github.com/dtcenter/METplus/issues/2570>`_)
+     * Error when deprecated `LOOP_ORDER` config settings are set
+       (`#3109 <https://github.com/dtcenter/METplus/issues/3109>`_)
+     * Resolve 10 SonarQube Reliability issues in METplus's develop branch
+       (`#3129 <https://github.com/dtcenter/METplus/issues/3129>`_)
+     * Resolve findings from SonarQube for 13.0.0-beta1
+       (`#3146 <https://github.com/dtcenter/METplus/issues/3146>`_)
+     * RegridDataPlane - improve handling of verification grid input
+       (`#3157 <https://github.com/dtcenter/METplus/issues/3157>`_)
      * GridDiag add option for pairing fields and files
        (`#3168 <https://github.com/dtcenter/METplus/issues/3168>`_)
+     * Support setting `PB2NC_QUALITY_MARK_THRESH` as a threshold
+       (`#3189 <https://github.com/dtcenter/METplus/issues/3189>`_)
+     * Update Grid-Diag configuration options
+       (`#3194 <https://github.com/dtcenter/METplus/issues/3194>`_)
      * Create WARNING message for operations that overwrite output files
        (`#3218 <https://github.com/dtcenter/METplus/issues/3218>`_)
      * SeriesAnalysis - make netcdf python package optional
        (`#3255 <https://github.com/dtcenter/METplus/issues/3255>`_)
+     * **Update the GenEnsProd wrapper to support EAS enhancements**
+       (`#3269 <https://github.com/dtcenter/METplus/issues/3269>`_)
+     * Enhance the TC-RMW METplus wrapper to complete support for existing configuration options
+       (`#3274 <https://github.com/dtcenter/METplus/issues/3274>`_)
      * MODE - add support for plotting configs
        (`#3308 <https://github.com/dtcenter/METplus/issues/3308>`_)
      * PCPCombine - set level to input accum if unset
@@ -76,6 +126,18 @@ METplus Version 13.0.0 RC 1 Release Notes (2026-11-16)
 
   .. dropdown:: Bugfix
 
+     * StatAnalysis hour and lead lists should not be sorted in MET config
+       (`#2983 <https://github.com/dtcenter/METplus/issues/2983>`_)
+     * Fix crash in GridDiag when time info is set in field level
+       (`#3100 <https://github.com/dtcenter/METplus/issues/3100>`_)
+     * INIT_SEQ returns 0 forecast lead when no leads within min/max are found
+       (`#3141 <https://github.com/dtcenter/METplus/issues/3141>`_)
+     * Remove quotes from field name
+       (`#3169 <https://github.com/dtcenter/METplus/issues/3169>`_)
+     * Python 3.14 fixes - s2s use case and dateutil comparison
+       (`#3228 <https://github.com/dtcenter/METplus/issues/3228>`_)
+     * Double slash in URL not preserved when set in another variable
+       (`#3249 <https://github.com/dtcenter/METplus/issues/3249>`_)
      * Fix SeriesAnalysis input file list functionality
        (`#3348 <https://github.com/dtcenter/METplus/issues/3348>`_)
      * Correct duplicate BOTH_VAR5 settings in the TCRMW_fcstGFS_fcstOnly_gonzalo use case
@@ -101,6 +163,8 @@ METplus Version 13.0.0 RC 1 Release Notes (2026-11-16)
 
   .. dropdown:: New Use Cases
 
+     * **GFS soil moisture using SMOPS observations**
+       (`#3195 <https://github.com/dtcenter/METplus/issues/3195>`_)
      * End-to-End Zarr-Based Gridded Data Workflow
        (`#3226 <https://github.com/dtcenter/METplus/issues/3226>`_)
      * Add 3 S2S use cases in support of CPO-U. Miami project
@@ -112,6 +176,12 @@ METplus Version 13.0.0 RC 1 Release Notes (2026-11-16)
 
   .. dropdown:: Documentation
 
+     * List supported filename template tags for each wrapper
+       (`#2903 <https://github.com/dtcenter/METplus/issues/2903>`_)
+     * Modify Release Guide for METplotpy version
+       (`#3125 <https://github.com/dtcenter/METplus/issues/3125>`_)
+     * Add info about conda installation
+       (`#3171 <https://github.com/dtcenter/METplus/issues/3171>`_)
      * Add search keyword for AI use cases
        (`#3289 <https://github.com/dtcenter/METplus/issues/3289>`_)
      * Enhance the documentation by correcting broken links and typos
@@ -119,6 +189,18 @@ METplus Version 13.0.0 RC 1 Release Notes (2026-11-16)
 
   .. dropdown:: Build, repository, and test
 
+     * Improve NetCDF file diff to match MET diff functionality
+       (`#2708 <https://github.com/dtcenter/METplus/issues/2708>`_)
+     * Add prompt in METplus Discussion templates for s/w version number
+       (`#3183 <https://github.com/dtcenter/METplus/issues/3183>`_)
+     * Create script to generate MET config files from METplus runs
+       (`#3187 <https://github.com/dtcenter/METplus/issues/3187>`_)
+     * Run METplus v13.0.0-beta1 to test use cases that cannot run through GitHub actions
+       (`#3192 <https://github.com/dtcenter/METplus/issues/3192>`_)
+     * Add error summary that is missing from the testing workflow log output
+       (`#3204 <https://github.com/dtcenter/METplus/issues/3204>`_)
+     * Fix issues with the METplus diff logic after increasing the MET version number from 12.2.0 to 13.0.0
+       (`#3220 <https://github.com/dtcenter/METplus/issues/3220>`_)
      * Revise GHA automation logic and documentation to handle changes to the dtcenter.org website configuration
        (`#3227 <https://github.com/dtcenter/METplus/issues/3227>`_)
      * Automate link checking with Sphinx
@@ -139,104 +221,6 @@ METplus Version 13.0.0 RC 1 Release Notes (2026-11-16)
        (`#3418 <https://github.com/dtcenter/METplus/issues/3418>`_)
      * GitHub Actions jobs API request fails with HTTP 502 for large testing runs, failing Merge Error Logs and Update Truth Data
        (`#3427 <https://github.com/dtcenter/METplus/issues/3427>`_)
-
-
-METplus Version 13.0.0 Beta 2 Release Notes (2026-05-08)
---------------------------------------------------------
-
-  .. dropdown:: Enhancements
-
-     * **Update the GenEnsProd wrapper to support EAS enhancements**
-       (`#3269 <https://github.com/dtcenter/METplus/issues/3269>`_)
-     * Enhance the TC-RMW METplus wrapper to complete support for existing configuration options
-       (`#3274 <https://github.com/dtcenter/METplus/issues/3274>`_)
-
-  .. dropdown:: Bugfix
-
-     * Python 3.14 fixes - s2s use case and dateutil comparison
-       (`#3228 <https://github.com/dtcenter/METplus/issues/3228>`_)
-     * Double slash in URL not preserved when set in another variable
-       (`#3249 <https://github.com/dtcenter/METplus/issues/3249>`_)
-
-  .. dropdown:: New Wrappers
-
-     None
-
-  .. dropdown:: New Use Cases
-
-     * **GFS soil moisture using SMOPS observations**
-       (`#3195 <https://github.com/dtcenter/METplus/issues/3195>`_)
-
-  .. dropdown:: Documentation
-
-     None
-
-  .. dropdown:: Build, repository, and test
-
-     * Improve NetCDF file diff to match MET diff functionality
-       (`#2708 <https://github.com/dtcenter/METplus/issues/2708>`_)
-     * Add prompt in METplus Discussion templates for s/w version number
-       (`#3183 <https://github.com/dtcenter/METplus/issues/3183>`_)
-     * Run METplus v13.0.0-beta1 to test use cases that cannot run through GitHub actions
-       (`#3192 <https://github.com/dtcenter/METplus/issues/3192>`_)
-     * Add error summary that is missing from the testing workflow log output
-       (`#3204 <https://github.com/dtcenter/METplus/issues/3204>`_)
-     * Fix issues with the METplus diff logic after increasing the MET version number from 12.2.0 to 13.0.0
-       (`#3220 <https://github.com/dtcenter/METplus/issues/3220>`_)
-
-
-METplus Version 13.0.0 Beta 1 Release Notes (2026-02-05)
---------------------------------------------------------
-
-  .. dropdown:: Enhancements
-
-     * Add support for missing PointStat and EnsembleStat config options
-       (`#2306 <https://github.com/dtcenter/METplus/issues/2306>`_)
-     * Add support for setting file_type in the fcst and obs dictionaries for all wrappers that support it
-       (`#2570 <https://github.com/dtcenter/METplus/issues/2570>`_)
-     * Error when deprecated `LOOP_ORDER` config settings are set
-       (`#3109 <https://github.com/dtcenter/METplus/issues/3109>`_)
-     * Resolve 10 SonarQube Reliability issues in METplus's develop branch
-       (`#3129 <https://github.com/dtcenter/METplus/issues/3129>`_)
-     * Resolve findings from SonarQube for 13.0.0-beta1
-       (`#3146 <https://github.com/dtcenter/METplus/issues/3146>`_)
-     * RegridDataPlane - improve handling of verification grid input
-       (`#3157 <https://github.com/dtcenter/METplus/issues/3157>`_)
-     * Support setting `PB2NC_QUALITY_MARK_THRESH` as a threshold
-       (`#3189 <https://github.com/dtcenter/METplus/issues/3189>`_)
-     * Update Grid-Diag configuration options
-       (`#3194 <https://github.com/dtcenter/METplus/issues/3194>`_)
-
-  .. dropdown:: Bugfix
-
-     * StatAnalysis hour and lead lists should not be sorted in MET config
-       (`#2983 <https://github.com/dtcenter/METplus/issues/2983>`_)
-     * Fix crash in GridDiag when time info is set in field level
-       (`#3100 <https://github.com/dtcenter/METplus/issues/3100>`_)
-     * INIT_SEQ returns 0 forecast lead when no leads within min/max are found
-       (`#3141 <https://github.com/dtcenter/METplus/issues/3141>`_)
-     * Remove quotes from field name
-       (`#3169 <https://github.com/dtcenter/METplus/issues/3169>`_)
-
-  .. dropdown:: New Wrappers
-
-     None
-
-  .. dropdown:: New Use Cases
-
-     None
-
-  .. dropdown:: Documentation
-
-     * Modify Release Guide for METplotpy version
-       (`#3125 <https://github.com/dtcenter/METplus/issues/3125>`_)
-     * Add info about conda installation
-       (`#3171 <https://github.com/dtcenter/METplus/issues/3171>`_)
-
-  .. dropdown:: Build, repository, and test
-
-     * Create script to generate MET config files from METplus runs
-       (`#3187 <https://github.com/dtcenter/METplus/issues/3187>`_)
 
 
 .. _upgrade-instructions:
