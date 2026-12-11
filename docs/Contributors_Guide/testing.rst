@@ -44,6 +44,23 @@ To view verbose test output, add the **-vv** argument::
 
     pytest internal/tests/pytests -vv
 
+Testing an Installed Package
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+By default, the tests import the *metplus* package from the source code in
+the repository, even if a *metplus* package is installed in the Python
+environment. To test an installed package instead, such as one installed
+with pip or conda, set the environment variable **METPLUS_TEST_INSTALLED**
+to any non-empty value and run the tests from the repository::
+
+    export METPLUS_TEST_INSTALLED=1
+    pytest internal/tests/pytests
+
+Call **pytest** directly rather than **python -m pytest**, which adds the
+current directory to the Python path so the source code would be imported.
+The tests exit with an error if **METPLUS_TEST_INSTALLED** is set and the
+*metplus* package is imported from the repository.
+
 Code Coverage
 -------------
 
@@ -160,3 +177,24 @@ then set a variable called **config** using the fixture name::
 Additional configuration variables can be set by using the set method::
 
     config.set('config', key, value)
+
+get_test_data_dir fixture
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Some tests need input files to exist so that a wrapper can find them.
+These fake input files are not stored in the repository. They are listed in
+*internal/tests/pytests/fake_data_files.py* and written to a temporary
+directory once per test session. Most of them are empty. To add a new fake
+input file, add its path, relative to the temporary directory, to the
+appropriate list in that file.
+
+To get the path to the directory that contains the fake input files, add
+**get_test_data_dir** as an argument to the test function and call it with
+an optional subdirectory::
+
+    def test_something(metplus_config, get_test_data_dir):
+        input_dir = get_test_data_dir('fcst')
+
+Tests should only read from this directory, since it is shared by all of
+the tests in the session. Use the **tmp_path** fixture for files that are
+only needed by one test.

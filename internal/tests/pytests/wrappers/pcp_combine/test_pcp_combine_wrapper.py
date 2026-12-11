@@ -11,7 +11,7 @@ from metplus.util import ti_calculate
 
 SOME_INPUT_DIR = '/some/input/dir'
 
-def set_minimum_config_settings(config, d_type):
+def set_minimum_config_settings(config, d_type, test_data_dir):
     config.set('config', 'FCST_PCP_COMBINE_INPUT_ACCUMS', '6')
     config.set('config', 'FCST_PCP_COMBINE_INPUT_NAMES', 'P06M_NONE')
     config.set('config', 'FCST_PCP_COMBINE_INPUT_LEVELS', '"(*,*)"')
@@ -22,13 +22,13 @@ def set_minimum_config_settings(config, d_type):
     config.set('config', 'FCST_PCP_COMBINE_METHOD', 'ADD')
     config.set('config', 'OBS_PCP_COMBINE_METHOD', 'ADD')
     config.set('config', 'OBS_PCP_COMBINE_INPUT_DIR',
-               '{METPLUS_BASE}/internal/tests/data/accum')
+               os.path.join(test_data_dir, 'accum'))
     config.set('config', 'OBS_PCP_COMBINE_OUTPUT_DIR',
-               '{OUTPUT_BASE}/internal/tests/data/fakeout')
+               '{OUTPUT_BASE}/pcp_combine')
     config.set('config', 'FCST_PCP_COMBINE_INPUT_DIR',
-               '{METPLUS_BASE}/internal/tests/data/fcst')
+               os.path.join(test_data_dir, 'fcst'))
     config.set('config', 'FCST_PCP_COMBINE_OUTPUT_DIR',
-               '{OUTPUT_BASE}/internal/tests/data/fakeout')
+               '{OUTPUT_BASE}/pcp_combine')
     config.set('config', 'OBS_PCP_COMBINE_INPUT_TEMPLATE',
                '{valid?fmt=%Y%m%d}/file.{valid?fmt=%Y%m%d%H}.{level?fmt=%HH}h')
     config.set('config', 'OBS_PCP_COMBINE_OUTPUT_TEMPLATE',
@@ -45,13 +45,13 @@ def set_minimum_config_settings(config, d_type):
     elif d_type == "OBS":
         config.set('config', 'OBS_PCP_COMBINE_RUN', True)
 
-def pcp_combine_wrapper(metplus_config, d_type):
+def pcp_combine_wrapper(metplus_config, d_type, test_data_dir):
     """! Returns a default PCPCombineWrapper with /path/to entries in the
          metplus_system.conf and metplus_runtime.conf configuration
          files.  Subsequent tests can customize the final METplus configuration
          to over-ride these /path/to values."""
     config = metplus_config
-    set_minimum_config_settings(config, d_type)
+    set_minimum_config_settings(config, d_type, test_data_dir)
     return PCPCombineWrapper(config)
 
 def set_pcp_combine_by_init(config, init_fmt, init_beg, init_end=None):
@@ -67,7 +67,7 @@ def set_pcp_combine_by_init(config, init_fmt, init_beg, init_end=None):
 @pytest.mark.wrapper
 def test_get_accumulation_1_to_6(metplus_config, get_test_data_dir):
     data_src = "OBS"
-    pcw = pcp_combine_wrapper(metplus_config, data_src)
+    pcw = pcp_combine_wrapper(metplus_config, data_src, get_test_data_dir())
     input_dir = get_test_data_dir('accum')
     task_info = {
         'valid': datetime.strptime("2016090418", '%Y%m%d%H'),
@@ -93,7 +93,7 @@ def test_get_accumulation_1_to_6(metplus_config, get_test_data_dir):
 @pytest.mark.wrapper
 def test_get_accumulation_6_to_6(metplus_config, get_test_data_dir):
     data_src = "FCST"
-    pcw = pcp_combine_wrapper(metplus_config, data_src)
+    pcw = pcp_combine_wrapper(metplus_config, data_src, get_test_data_dir())
     input_dir = get_test_data_dir('accum')
     task_info = {
         'valid': datetime.strptime("2016090418", '%Y%m%d%H'),
@@ -116,7 +116,7 @@ def test_get_accumulation_6_to_6(metplus_config, get_test_data_dir):
 @pytest.mark.wrapper
 def test_get_lowest_forecast_file_dated_subdir(metplus_config, get_test_data_dir):
     data_src = "FCST"
-    pcw = pcp_combine_wrapper(metplus_config, data_src)
+    pcw = pcp_combine_wrapper(metplus_config, data_src, get_test_data_dir())
     input_dir = get_test_data_dir('fcst')
     valid_time = datetime.strptime("201802012100", '%Y%m%d%H%M')
     pcw.c_dict[f'{data_src}_INPUT_DIR'] = input_dir
@@ -129,7 +129,7 @@ def test_get_lowest_forecast_file_dated_subdir(metplus_config, get_test_data_dir
 @pytest.mark.wrapper
 def test_forecast_constant_init(metplus_config, get_test_data_dir):
     data_src = "FCST"
-    pcw = pcp_combine_wrapper(metplus_config, data_src)
+    pcw = pcp_combine_wrapper(metplus_config, data_src, get_test_data_dir())
     pcw.c_dict['FCST_CONSTANT_INIT'] = True
     input_dir = get_test_data_dir('fcst')
     init_time = datetime.strptime("2018020112", '%Y%m%d%H')
@@ -143,7 +143,7 @@ def test_forecast_constant_init(metplus_config, get_test_data_dir):
 @pytest.mark.wrapper
 def test_forecast_not_constant_init(metplus_config, get_test_data_dir):
     data_src = "FCST"
-    pcw = pcp_combine_wrapper(metplus_config, data_src)
+    pcw = pcp_combine_wrapper(metplus_config, data_src, get_test_data_dir())
     pcw.c_dict['FCST_CONSTANT_INIT'] = False
     input_dir = get_test_data_dir('fcst')
     init_time = datetime.strptime("2018020112", '%Y%m%d%H')
@@ -158,7 +158,7 @@ def test_forecast_not_constant_init(metplus_config, get_test_data_dir):
 @pytest.mark.wrapper
 def test_get_lowest_forecast_file_no_subdir(metplus_config, get_test_data_dir):
     data_src = "FCST"
-    pcw = pcp_combine_wrapper(metplus_config, data_src)
+    pcw = pcp_combine_wrapper(metplus_config, data_src, get_test_data_dir())
     input_dir = get_test_data_dir('fcst')
     valid_time = datetime.strptime("201802012100", '%Y%m%d%H%M')
     template = "file.{init?fmt=%Y%m%d%H}f{lead?fmt=%HHH}.nc"
@@ -172,7 +172,7 @@ def test_get_lowest_forecast_file_no_subdir(metplus_config, get_test_data_dir):
 @pytest.mark.wrapper
 def test_get_lowest_forecast_file_yesterday(metplus_config, get_test_data_dir):
     data_src = "FCST"
-    pcw = pcp_combine_wrapper(metplus_config, data_src)
+    pcw = pcp_combine_wrapper(metplus_config, data_src, get_test_data_dir())
     input_dir = get_test_data_dir('fcst')
     valid_time = datetime.strptime("201802010600", '%Y%m%d%H%M')
     template = "file.{init?fmt=%Y%m%d%H}f{lead?fmt=%HHH}.nc"
@@ -189,7 +189,7 @@ def test_setup_add_method(metplus_config, get_test_data_dir):
     lookback = 6
 
     config = metplus_config
-    set_minimum_config_settings(config, data_src)
+    set_minimum_config_settings(config, data_src, get_test_data_dir())
     config.set('config', f'{data_src}_PCP_COMBINE_METHOD', 'ADD')
     config.set('config', 'VALID_BEG', "2016090418")
     config.set('config', 'VALID_END', "2016090418")
@@ -219,9 +219,9 @@ def test_setup_add_method(metplus_config, get_test_data_dir):
 
 # how to test? check output?
 @pytest.mark.wrapper
-def test_setup_sum_method(metplus_config):
+def test_setup_sum_method(metplus_config, get_test_data_dir):
     data_src = "OBS"
-    pcw = pcp_combine_wrapper(metplus_config, data_src)
+    pcw = pcp_combine_wrapper(metplus_config, data_src, get_test_data_dir())
     task_info = {
         'valid': datetime.strptime("2016090418", '%Y%m%d%H'),
         'lead': 0,
@@ -260,10 +260,10 @@ def _set_subhourly_config_settings(config, fcst_name, fcst_level, fcst_input_dir
     ]
 )
 @pytest.mark.wrapper
-def test_setup_subtract_method(metplus_config, custom):
+def test_setup_subtract_method(metplus_config, get_test_data_dir, custom):
     data_src = "FCST"
     config = metplus_config
-    set_minimum_config_settings(config, data_src)
+    set_minimum_config_settings(config, data_src, get_test_data_dir())
     config.set('config', f'{data_src}_PCP_COMBINE_METHOD', 'SUBTRACT')
     config.set('config', 'VALID_BEG', "201609050000")
     config.set('config', 'VALID_END', "201609050000")
@@ -859,7 +859,7 @@ def test_add_method_missing_input(metplus_config, get_test_data_dir, input_thres
     input_dir = get_test_data_dir('accum')
 
     config = metplus_config
-    set_minimum_config_settings(config, data_src)
+    set_minimum_config_settings(config, data_src, get_test_data_dir())
     config.set('config', 'LOOP_BY', "VALID")
     config.set('config', 'VALID_TIME_FMT', "%Y%m%d%H")
     config.set('config', 'VALID_BEG', "2016090415")

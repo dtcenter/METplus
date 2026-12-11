@@ -135,7 +135,7 @@ def test_grid_diag_missing_inputs(metplus_config, get_test_data_dir, run_all_and
     ]
 )
 @pytest.mark.wrapper
-def test_grid_diag_runtime_freq(metplus_config, runtime_freq, init_or_valid, expected_subset):
+def test_grid_diag_runtime_freq(metplus_config, get_test_data_dir, runtime_freq, init_or_valid, expected_subset):
     """! Test to ensure that get_all_files only gets the files that are
     relevant to the runtime settings and not every file in the directory
     """
@@ -150,10 +150,7 @@ def test_grid_diag_runtime_freq(metplus_config, runtime_freq, init_or_valid, exp
     config.set('config', 'FCST_VAR1_NAME', 'FCST')
     config.set('config', 'FCST_VAR1_LEVELS', 'L0')
 
-    input_dir = os.path.join(config.getdir('METPLUS_BASE'),
-                             'internal', 'tests',
-                             'data',
-                             'user_script')
+    input_dir = get_test_data_dir('user_script')
     config.set('config', 'GRID_DIAG_INPUT_DIR', input_dir)
     config.set('config', 'GRID_DIAG_INPUT_TEMPLATE',
                ('init_{init?fmt=%Y%m%d%H%M%S}_valid_{valid?fmt=%Y%m%d%H%M%S}_'
@@ -186,7 +183,7 @@ def test_grid_diag_runtime_freq(metplus_config, runtime_freq, init_or_valid, exp
 
 
 @pytest.mark.wrapper
-def test_grid_diag_run_once_per_lead_inc_init(metplus_config):
+def test_grid_diag_run_once_per_lead_inc_init(metplus_config, get_test_data_dir):
     """! Test that INC_INIT_TIMES filters files instead of skipping every
     lead when running once per lead
     """
@@ -201,8 +198,7 @@ def test_grid_diag_run_once_per_lead_inc_init(metplus_config):
     config.set('config', 'INC_INIT_TIMES', '"%Y%m%d%H%M%S:20141031213015"')
     config.set('config', 'FCST_VAR1_NAME', 'FCST')
     config.set('config', 'FCST_VAR1_LEVELS', 'L0')
-    input_dir = os.path.join(config.getdir('METPLUS_BASE'),
-                             'internal', 'tests', 'data', 'user_script')
+    input_dir = get_test_data_dir('user_script')
     config.set('config', 'GRID_DIAG_INPUT_DIR', input_dir)
     config.set('config', 'GRID_DIAG_INPUT_TEMPLATE',
                ('init_{init?fmt=%Y%m%d%H%M%S}_valid_{valid?fmt=%Y%m%d%H%M%S}_'

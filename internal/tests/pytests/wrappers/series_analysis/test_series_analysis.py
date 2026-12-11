@@ -29,14 +29,9 @@ aggr_template = 'aggr_file_{init?fmt=%Y%m%d%H}.nc'
 both_file_list = '/some/fake/path/for/both/file_list.txt'
 
 
-def get_input_dirs(config):
-    fake_data_dir = os.path.join(config.getdir('METPLUS_BASE'),
-                                 'internal', 'tests',
-                                 'data')
-    stat_input_dir = os.path.join(fake_data_dir,
-                                  'stat_data')
-    tile_input_dir = os.path.join(fake_data_dir,
-                                  'tiles')
+def get_input_dirs(test_data_dir):
+    stat_input_dir = os.path.join(test_data_dir, 'stat_data')
+    tile_input_dir = os.path.join(test_data_dir, 'tiles')
     return stat_input_dir, tile_input_dir
 
 
@@ -707,7 +702,7 @@ def _set_file_args(config_overrides: dict, fcst_file: str, is_both: bool, obs_fi
 
 
 @pytest.mark.wrapper_a
-def test_get_fcst_file_info(metplus_config):
+def test_get_fcst_file_info(metplus_config, get_test_data_dir):
     """ Verify that the tuple created by get_fcst_file_info is
         not an empty tuple, and that the number, beginning
         fcst file and end fcst file are what we expected.
@@ -724,12 +719,7 @@ def test_get_fcst_file_info(metplus_config):
         "{init?fmt=%H}00_000.nc"
     )
 
-    output_dir = (
-        os.path.join(wrapper.config.getdir('METPLUS_BASE'),
-                     'internal', 'tests',
-                     'data',
-                     'file_lists')
-    )
+    output_dir = get_test_data_dir('file_lists')
     output_filename = f"FCST_FILES_{storm_id}"
     fcst_path = os.path.join(output_dir, output_filename)
 
@@ -740,7 +730,7 @@ def test_get_fcst_file_info(metplus_config):
 
 
 @pytest.mark.wrapper_a
-def test_get_storms_list(metplus_config):
+def test_get_storms_list(metplus_config, get_test_data_dir):
     """Verify that the expected number of storms
        are found for the init time 20141214_00
     """
@@ -753,7 +743,7 @@ def test_get_storms_list(metplus_config):
     stat_input_template = 'fake_filter_{init?fmt=%Y%m%d_%H}.tcst'
 
     wrapper = series_analysis_wrapper(metplus_config)
-    stat_input_dir, _ = get_input_dirs(wrapper.config)
+    stat_input_dir, _ = get_input_dirs(get_test_data_dir())
 
     wrapper.c_dict['RUN_ONCE_PER_STORM_ID'] = True
     wrapper.c_dict['TC_STAT_INPUT_DIR'] = stat_input_dir
@@ -828,7 +818,7 @@ def test_get_storms_list(metplus_config):
     ]
 )
 @pytest.mark.wrapper_a
-def test_get_all_files_and_subset(metplus_config, time_info, expect_fcst_subset, expect_obs_subset):
+def test_get_all_files_and_subset(metplus_config, get_test_data_dir, time_info, expect_fcst_subset, expect_obs_subset):
     """! Test to ensure that get_all_files only gets the files that are
     relevant to the runtime settings and not every file in the directory
     """
@@ -843,7 +833,7 @@ def test_get_all_files_and_subset(metplus_config, time_info, expect_fcst_subset,
     }
     wrapper = series_analysis_wrapper(metplus_config, config_overrides)
 
-    stat_input_dir, tile_input_dir = get_input_dirs(wrapper.config)
+    stat_input_dir, tile_input_dir = get_input_dirs(get_test_data_dir())
     stat_input_template = 'another_fake_filter_{init?fmt=%Y%m%d_%H}.tcst'
 
     wrapper.c_dict['TC_STAT_INPUT_DIR'] = stat_input_dir
@@ -1090,7 +1080,7 @@ def test_get_all_files_and_subset(metplus_config, time_info, expect_fcst_subset,
     ]
 )
 @pytest.mark.wrapper_a
-def test_get_fcst_and_obs_path(metplus_config, config_overrides,
+def test_get_fcst_and_obs_path(metplus_config, get_test_data_dir, config_overrides,
                                time_info, storm_id, lead_group,
                                expect_fcst_subset, expect_obs_subset):
     all_config_overrides = {
@@ -1103,7 +1093,7 @@ def test_get_fcst_and_obs_path(metplus_config, config_overrides,
     }
     all_config_overrides.update(config_overrides)
     wrapper = series_analysis_wrapper(metplus_config, all_config_overrides)
-    stat_input_dir, tile_input_dir = get_input_dirs(wrapper.config)
+    stat_input_dir, tile_input_dir = get_input_dirs(get_test_data_dir())
     fcst_input_dir = os.path.join(tile_input_dir, 'fcst')
     obs_input_dir = os.path.join(tile_input_dir, 'obs')
 

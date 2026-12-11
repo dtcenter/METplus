@@ -10,10 +10,6 @@ from dateutil.relativedelta import relativedelta
 from metplus.wrappers.stat_analysis_wrapper import StatAnalysisWrapper
 from metplus.util import handle_tmp_dir
 
-METPLUS_BASE = os.getcwd().split('/internal')[0]
-
-TEST_CONF = os.path.join(os.path.dirname(__file__), 'test.conf')
-
 pp = pprint.PrettyPrinter()
 
 JOB_ARGS = '-job filter'
@@ -23,7 +19,7 @@ MODEL_TEST_ANL = 'MODEL_TEST_ANL'
 FAKE_DATE = 'fake/20180201'
 
 
-def stat_analysis_wrapper(metplus_config):
+def stat_analysis_wrapper(metplus_config, lookin_dir):
     """! Returns a default StatAnalysisWrapper with /path/to entries in the
          metplus_system.conf and metplus_runtime.conf configuration
          files.  Subsequent tests can customize the final METplus configuration
@@ -34,8 +30,7 @@ def stat_analysis_wrapper(metplus_config):
     config.set('config', 'PROCESS_LIST', 'StatAnalysis')
     config.set('config', 'STAT_ANALYSIS_OUTPUT_DIR',
                '{OUTPUT_BASE}/stat_analysis')
-    config.set('config', 'MODEL1_STAT_ANALYSIS_LOOKIN_DIR',
-               '{METPLUS_BASE}/internal/tests/data/stat_data')
+    config.set('config', 'MODEL1_STAT_ANALYSIS_LOOKIN_DIR', lookin_dir)
     config.set('config', 'LOOP_BY', 'VALID')
     config.set('config', 'VALID_TIME_FMT', '%Y%m%d')
     config.set('config', 'VALID_BEG', '20190101')
@@ -92,7 +87,7 @@ def _set_config_dict_values():
     return config_dict
 
 
-def set_minimum_config_settings(config, set_config_file=True):
+def set_minimum_config_settings(config, lookin_dir, set_config_file=True):
     # set config variables to prevent command from running and bypass check
     # if input files actually exist
     config.set('config', 'DO_NOT_RUN_EXE', True)
@@ -113,8 +108,7 @@ def set_minimum_config_settings(config, set_config_file=True):
     config.set('config', 'MODEL_LIST', 'MODEL_A')
     config.set('config', 'STAT_ANALYSIS_JOB1', JOB_ARGS)
     config.set('config', 'MODEL1', 'MODEL_A')
-    config.set('config', 'MODEL1_STAT_ANALYSIS_LOOKIN_DIR',
-               '{METPLUS_BASE}/internal/tests/data/stat_data')
+    config.set('config', 'MODEL1_STAT_ANALYSIS_LOOKIN_DIR', lookin_dir)
 
     # not required, can be unset for certain tests
     if set_config_file:
@@ -251,10 +245,10 @@ def set_minimum_config_settings(config, set_config_file=True):
     ]
 )
 @pytest.mark.wrapper_d
-def test_valid_init_env_vars(metplus_config, config_overrides,
+def test_valid_init_env_vars(metplus_config, get_test_data_dir, config_overrides,
                              expected_env_vars, compare_command_and_env_vars):
     config = metplus_config
-    set_minimum_config_settings(config)
+    set_minimum_config_settings(config, get_test_data_dir('stat_data'))
     config.set('config', 'INIT_END', '20221015')
     for key, value in config_overrides.items():
         config.set('config', key, value)
@@ -318,10 +312,10 @@ def test_valid_init_env_vars(metplus_config, config_overrides,
     ]
 )
 @pytest.mark.wrapper_d
-def test_check_required_job_template(metplus_config, config_overrides,
+def test_check_required_job_template(metplus_config, get_test_data_dir, config_overrides,
                                      expected_result):
     config = metplus_config
-    set_minimum_config_settings(config)
+    set_minimum_config_settings(config, get_test_data_dir('stat_data'))
     for key, value in config_overrides.items():
         config.set('config', key, value)
 
@@ -344,9 +338,10 @@ def test_check_required_job_template(metplus_config, config_overrides,
     ]
 )
 @pytest.mark.wrapper_d
-def test_error_check_no_config_required_single_job(metplus_config, config_overrides, expected_result):
+def test_error_check_no_config_required_single_job(metplus_config, get_test_data_dir, config_overrides, expected_result):
     config = metplus_config
-    set_minimum_config_settings(config, set_config_file=False)
+    set_minimum_config_settings(config, get_test_data_dir('stat_data'),
+                                set_config_file=False)
     for key, value in config_overrides.items():
         config.set('config', key, value)
     wrapper = StatAnalysisWrapper(config)
@@ -378,9 +373,9 @@ def test_error_check_no_config_required_single_job(metplus_config, config_overri
     ]
 )
 @pytest.mark.wrapper_d
-def test_error_check_one_set_of_vars(metplus_config, config_overrides, expected_result):
+def test_error_check_one_set_of_vars(metplus_config, get_test_data_dir, config_overrides, expected_result):
     config = metplus_config
-    set_minimum_config_settings(config)
+    set_minimum_config_settings(config, get_test_data_dir('stat_data'))
     for key, value in config_overrides.items():
         config.set('config', key, value)
     wrapper = StatAnalysisWrapper(config)
@@ -400,12 +395,12 @@ def test_error_check_one_set_of_vars(metplus_config, config_overrides, expected_
     ]
 )
 @pytest.mark.wrapper_d
-def test_legacy_loop_order_handling(metplus_config, config_overrides, is_ok):
+def test_legacy_loop_order_handling(metplus_config, get_test_data_dir, config_overrides, is_ok):
     """If RUNTIME_FREQ is not set, LOOP_ORDER (deprecated) is set to times,
      and begin/end times differ, then runtime frequency is automatically set
      to run once per init or valid to preserve legacy behavior."""
     config = metplus_config
-    set_minimum_config_settings(config)
+    set_minimum_config_settings(config, get_test_data_dir('stat_data'))
     for key, value in config_overrides.items():
         config.set('config', key, value)
     wrapper = StatAnalysisWrapper(config)
@@ -520,12 +515,12 @@ def test_format_conf_list(metplus_config, list_name, config_overrides,
 
 
 @pytest.mark.wrapper_d
-def test_get_command(metplus_config):
+def test_get_command(metplus_config, get_test_data_dir):
     # Independently test that the stat_analysis command
     # is being put together correctly with
     # the full path to stat_analysis, the 
     # lookin dir, and config file
-    st = stat_analysis_wrapper(metplus_config)
+    st = stat_analysis_wrapper(metplus_config, get_test_data_dir('stat_data'))
     # Test 1
     expected_command = (
         st.config.getdir('MET_BIN_DIR', '')
@@ -540,19 +535,20 @@ def test_get_command(metplus_config):
 
 
 @pytest.mark.wrapper_d
-def test_create_c_dict(metplus_config):
+def test_create_c_dict(metplus_config, get_test_data_dir):
     # Independently test that c_dict is being created
     # and that the wrapper and config reader 
     # is setting the values as expected
-    st = stat_analysis_wrapper(metplus_config)
+    st = stat_analysis_wrapper(metplus_config, get_test_data_dir('stat_data'))
     # Test 1
     c_dict = st.create_c_dict()
 
-    actual_config = os.path.join(METPLUS_BASE, 'parm', 'met_config',
+    actual_config = os.path.join(st.config.getdir('PARM_BASE'), 'met_config',
                                  'STATAnalysisConfig_wrapped')
     actual_outdir = os.path.join(st.config.getdir('OUTPUT_BASE'),
                                  'stat_analysis')
-    assert os.path.realpath(c_dict['CONFIG_FILE']) == actual_config
+    assert (os.path.realpath(c_dict['CONFIG_FILE']) ==
+            os.path.realpath(actual_config))
     assert c_dict['OUTPUT_DIR'] == actual_outdir
     assert 'FCST_INIT_HOUR_LIST' in c_dict['GROUP_LIST_ITEMS']
     assert 'FCST_VALID_HOUR_LIST' in c_dict['LOOP_LIST_ITEMS']
@@ -575,13 +571,13 @@ def test_create_c_dict(metplus_config):
 
 
 @pytest.mark.wrapper_d
-def test_set_lists_as_loop_or_group(metplus_config):
+def test_set_lists_as_loop_or_group(metplus_config, get_test_data_dir):
     # Independently test that the lists that are set
     # in the config file are being set 
     # accordingly based on their place 
     # in GROUP_LIST_ITEMS and LOOP_LIST_ITEMS 
     # and those not set are set to GROUP_LIST_ITEMS
-    st = stat_analysis_wrapper(metplus_config)
+    st = stat_analysis_wrapper(metplus_config, get_test_data_dir('stat_data'))
     # Test 1
     expected_lists_to_group = [
         'FCST_INIT_HOUR_LIST', 'DESC_LIST', 'FCST_LEAD_LIST', 'OBS_LEAD_LIST',
@@ -758,13 +754,13 @@ def test_set_lists_as_loop_or_group(metplus_config):
     ]
 )
 @pytest.mark.wrapper_d
-def test_build_stringsub_dict(metplus_config, lists_to_loop, c_dict_overrides,
+def test_build_stringsub_dict(metplus_config, get_test_data_dir, lists_to_loop, c_dict_overrides,
                               config_dict_overrides, expected_values):
     # Independently test the building of 
     # the dictionary used in the stringtemplate
     # substitution and the values are being set
     # as expected
-    st = stat_analysis_wrapper(metplus_config)
+    st = stat_analysis_wrapper(metplus_config, get_test_data_dir('stat_data'))
     config_dict = _set_config_dict_values()
 
     # Test 1
@@ -808,14 +804,14 @@ def test_build_stringsub_dict(metplus_config, lists_to_loop, c_dict_overrides,
     ]
 )
 @pytest.mark.wrapper_d
-def test_get_output_filename(metplus_config, filename_template, output_type,
+def test_get_output_filename(metplus_config, get_test_data_dir, filename_template, output_type,
                              expected_output):
     # Independently test the building of
     # the output file name 
     # using string template substitution
     # and test the values is
     # as expected
-    st = stat_analysis_wrapper(metplus_config)
+    st = stat_analysis_wrapper(metplus_config, get_test_data_dir('stat_data'))
     config_dict = _set_config_dict_values()
     config_dict['FCST_VALID_HOUR'] = '0'
     config_dict['FCST_INIT_HOUR'] = '0, 12, 6, 18'
@@ -832,14 +828,14 @@ def test_get_output_filename(metplus_config, filename_template, output_type,
 
 
 @pytest.mark.wrapper_d
-def test_get_lookin_dir(metplus_config):
+def test_get_lookin_dir(metplus_config, get_test_data_dir):
     # Independently test the building of
     # the lookin directory
     # using string template substitution
     # and wildcard filling
     # and test the value is
     # as expected
-    st = stat_analysis_wrapper(metplus_config)
+    st = stat_analysis_wrapper(metplus_config, get_test_data_dir('stat_data'))
     config_dict = _set_config_dict_values()
     config_dict['FCST_VALID_HOUR'] = '0'
     config_dict['FCST_INIT_HOUR'] = '0, 6, 12, 18'
@@ -860,8 +856,7 @@ def test_get_lookin_dir(metplus_config):
     config_dict['LISTS_TO_GROUP'] = lists_to_group
     config_dict['LISTS_TO_LOOP'] = lists_to_loop
 
-    pytest_data_dir = os.path.join(os.path.dirname(__file__), os.pardir,
-                                   os.pardir, os.pardir, 'data')
+    pytest_data_dir = get_test_data_dir()
     # Test 1
     expected_lookin_dir = os.path.join(pytest_data_dir, FAKE_DATE)
     dir_path = os.path.join(pytest_data_dir, 'fake/*')
@@ -948,14 +943,14 @@ def test_get_lookin_dir(metplus_config):
     ]
 )
 @pytest.mark.wrapper_d
-def test_format_valid_init(metplus_config, c_dict_overrides,
+def test_format_valid_init(metplus_config, get_test_data_dir, c_dict_overrides,
                            config_dict_overrides, expected_values):
     # Independently test the formatting 
     # of the valid and initialization date and hours
     # from the METplus config file for the MET
     # config file and that they are formatted
     # correctly
-    st = stat_analysis_wrapper(metplus_config)
+    st = stat_analysis_wrapper(metplus_config, get_test_data_dir('stat_data'))
 
     for key, value in c_dict_overrides.items():
         if key in ('DATE_BEG', 'DATE_END'):
@@ -979,12 +974,12 @@ def test_format_valid_init(metplus_config, c_dict_overrides,
 
 
 @pytest.mark.wrapper_d
-def test_parse_model_info(metplus_config):
+def test_parse_model_info(metplus_config, get_test_data_dir):
     # Independently test the creation of 
     # the model information dictionary
     # and the reading from the config file
     # are as expected
-    st = stat_analysis_wrapper(metplus_config)
+    st = stat_analysis_wrapper(metplus_config, get_test_data_dir('stat_data'))
     # Test 1
     expected_name = f'"{MODEL_TEST}"'
     expected_obtype = f'"{MODEL_TEST_ANL}"'
