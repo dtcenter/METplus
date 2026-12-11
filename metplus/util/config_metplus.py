@@ -93,6 +93,12 @@ _MAX_INTERP_DEPTH = 10
 # left for do_string_sub to fill in later.
 _CONFIG_VAR_NAME_REGEX = re.compile(r'[A-Z][A-Z0-9_]*')
 
+# prefix of config variables that the wrappers set while they run, e.g.
+# CURRENT_FCST_NAME. A value that references one can be read before it is
+# set, e.g. *_OUTPUT_PREFIX when a wrapper is created, so the reference is
+# left in place until then instead of being reported as undefined.
+_RUNTIME_CONFIG_VAR_PREFIX = 'CURRENT_'
+
 # set all loggers to use UTC
 logging.Formatter.converter = time.gmtime
 
@@ -700,8 +706,9 @@ class METplusConfig(object):
          and to detect circular references.
         @returns string with values substituted
         @raises ConfigReferenceError if an environment variable that is not
-         set, an uppercase name that is not a config variable, or a malformed
-         {ENV[...]} is referenced, or if a reference is circular
+         set, an uppercase name that is not a config variable and does not
+         start with CURRENT_, or a malformed {ENV[...]} is referenced, or if
+         a reference is circular
         """
         if count >= _MAX_INTERP_DEPTH:
             self.logger.error("Could not resolve getraw - check for circular "
@@ -753,26 +760,13 @@ class METplusConfig(object):
                                 chain=chain + (key,))
 
         if var_name.startswith('ENV['):
-            env_name = var_name[4:-1] if var_name.endswith(']') else ''
-            if not env_name:
-                raise ConfigReferenceError(
-                    f'{self._describe_item(chain, in_template)} contains '
-                    'malformed environment variable reference '
-                    f'{{{var_name}}}. Use {{ENV[NAME]}} to reference '
-                    'environment variable NAME'
-                )
-            value = os.environ.get(env_name)
-            if value is None:
-                raise ConfigReferenceError(
-                    f'{self._describe_item(chain, in_template)} references '
-                    f'environment variable {env_name} as {{{var_name}}}, '
-                    'but it is not set in the environment'
-                )
-            return value
+            return self._get_env_var_value(var_name, in_template, chain)
 
-        # an uppercase name is a reference to a config variable unless every
-        # occurrence is written ${NAME}, which is left for MET or the shell
+        # an uppercase name is a reference to a config variable unless it is
+        # set while the wrappers run or every occurrence is written ${NAME},
+        # which is left for MET or the shell
         if (_CONFIG_VAR_NAME_REGEX.fullmatch(var_name) and
+                not var_name.startswith(_RUNTIME_CONFIG_VAR_PREFIX) and
                 re.search(rf'(?<!\$)\{{{var_name}\}}', in_template)):
             raise ConfigReferenceError(
                 f'{self._describe_item(chain, in_template)} references '
@@ -781,6 +775,35 @@ class METplusConfig(object):
             )
 
         return None
+
+    def _get_env_var_value(self, var_name, in_template, chain):
+        """!Get the value of the environment variable referenced by
+        {ENV[NAME]}.
+
+        @param var_name text between the curly braces, e.g. ENV[NAME]
+        @param in_template string containing the reference
+        @param chain tuple of (section, name) of the config variables being
+         resolved, outermost first. See _substitute_raw_template.
+        @returns value of the environment variable
+        @raises ConfigReferenceError if the reference is malformed or the
+         environment variable is not set
+        """
+        env_name = var_name[4:-1] if var_name.endswith(']') else ''
+        if not env_name:
+            raise ConfigReferenceError(
+                f'{self._describe_item(chain, in_template)} contains '
+                'malformed environment variable reference '
+                f'{{{var_name}}}. Use {{ENV[NAME]}} to reference '
+                'environment variable NAME'
+            )
+        value = os.environ.get(env_name)
+        if value is None:
+            raise ConfigReferenceError(
+                f'{self._describe_item(chain, in_template)} references '
+                f'environment variable {env_name} as {{{var_name}}}, '
+                'but it is not set in the environment'
+            )
+        return value
 
     @staticmethod
     def _describe_item(chain, in_template):

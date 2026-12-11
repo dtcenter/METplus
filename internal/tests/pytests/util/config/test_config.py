@@ -475,6 +475,23 @@ def test_template_tags_pass_through(metplus_config, method, value):
     assert getattr(config, method)('config', 'TEST_TEMPLATE') == value
 
 
+@pytest.mark.parametrize('method', ['getraw', 'getstr'])
+@pytest.mark.util
+def test_runtime_config_var_reference(metplus_config, method):
+    """! A reference to a CURRENT_* variable, which the wrappers set while
+    they run, is left in place until it is set."""
+    config = metplus_config
+    config.set('config', 'TEST_PREFIX',
+               '{CURRENT_FCST_NAME}_vs_{CURRENT_OBS_NAME}')
+    get_method = getattr(config, method)
+    assert (get_method('config', 'TEST_PREFIX') ==
+            '{CURRENT_FCST_NAME}_vs_{CURRENT_OBS_NAME}')
+
+    config.set('config', 'CURRENT_FCST_NAME', 'TMP')
+    config.set('config', 'CURRENT_OBS_NAME', 'TEMP')
+    assert get_method('config', 'TEST_PREFIX') == 'TMP_vs_TEMP'
+
+
 @pytest.mark.util
 def test_template_tag_with_config_var_reference(metplus_config):
     config = metplus_config
@@ -517,9 +534,10 @@ def test_malformed_env_var_reference(metplus_config, method, value,
                                      reference):
     config = metplus_config
     config.set('config', 'TEST_BAD_ENV', value)
+    get_method = getattr(config, method)
 
     with pytest.raises(ConfigReferenceError) as exc_info:
-        getattr(config, method)('config', 'TEST_BAD_ENV')
+        get_method('config', 'TEST_BAD_ENV')
 
     msg = str(exc_info.value)
     assert ('[config] TEST_BAD_ENV contains malformed environment variable '
@@ -545,9 +563,10 @@ def test_circular_reference(metplus_config_files, method, config_name,
     config.set('config', 'SELF_REF', 'x{SELF_REF}')
     config.set('config', 'READS_CIRCULAR', '{YOU_GOT_I}')
     config.logger = MagicMock()
+    get_method = getattr(config, method)
 
     with pytest.raises(ConfigReferenceError) as exc_info:
-        getattr(config, method)('config', config_name)
+        get_method('config', config_name)
 
     assert str(exc_info.value) == ('Circular reference in METplus '
                                    f'configuration variables: {expected_cycle}')
