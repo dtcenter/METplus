@@ -777,11 +777,12 @@ def _parse_item_info(item_info):
       where the key is the name of the variable and the value is item info
       for the child variable in the same format as item_info that is
       parsed in this function
-    * nicknames: list of other METplus config variable name that can be
-       used to set a value. The app name i.e. GRID_STAT_ is prepended to
-       each nickname in the list. Used for backwards compatibility for
-       METplus config variables whose name does not match the MET config
-       variable name
+    * nicknames: list of other METplus config variable names that can be
+       used to set a value. Each nickname must be the full config variable
+       name including the app name, i.e. GRID_STAT_OLD_NAME. Nicknames are
+       checked in order after the default name. Used for backwards
+       compatibility for METplus config variables whose name does not match
+       the MET config variable name
 
     @param item_info string or tuple containing information about a
      dictionary item
@@ -872,9 +873,12 @@ def handle_climo_dict(config, app_name, output_dict, sub_groups):
             dict_name = f'climo_{climo_type.lower()}'
             if sub_group_prefix:
                 dict_name = f'{sub_group_prefix}_{dict_name}'
-            add_met_config_dict(config=config, app_name=app_name,
-                                output_dict=output_dict,
-                                dict_name=dict_name, items=items)
+            if not add_met_config_dict(config=config, app_name=app_name,
+                                       output_dict=output_dict,
+                                       dict_name=dict_name, items=items):
+                is_ok = False
+                continue
+
             # remove fcst_ or obs_ prefix from dictionary name
             if sub_group_prefix:
                 value = output_dict[f'METPLUS_{dict_name.upper()}_DICT']

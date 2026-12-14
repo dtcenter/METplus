@@ -51,6 +51,8 @@ model_applications/precipitation/PointStat_fcstURMA_obsCOCORAHS_ASCIIprecip.conf
 # This use case calls a Python script in ASCII2NC for the observation dataset.
 # PCPCombine is called for a user-defined summation of the forecast accumulation fields.
 # Finally, PointStat processes the forecast and observation fields, and outputs the requested line types.
+# CoCoRaHS reports precipitation in inches while the URMA forecast is in kg/m^2, so the observations are converted to millimeters
+# with convert(x) = IN_to_MM(x) before PointStat compares them.
 
 ##############################################################################
 # METplus Workflow
@@ -65,13 +67,13 @@ model_applications/precipitation/PointStat_fcstURMA_obsCOCORAHS_ASCIIprecip.conf
 # **Sequence of forecast leads to process (LEAD_SEQ):** 24H
 #
 # 1 csv file of multiple valid observation times is passed to ASCII2NC via Python embedding, resulting in a netCDF output.
-# 24 forecast files, each composed of 1 hour precipitation accumulation forecasts, is summarized via PCPCombine.
+# 24 forecast files, each composed of 1 hour precipitation accumulation forecasts, are summarized via PCPCombine.
 # The following boundary times are used for the forecast summation times:
 #
 # | **Valid Beg:** 2022-09-14 at 00z
 # | **Valid End:** 2022-09-14 at 23z
 # 
-# The observation data point span the same times as the 24 hour forecast accumulation summation.
+# The observation data points span the same times as the 24 hour forecast accumulation summation.
 # Finally, PointStat is used to compare the two new fields (point data in netCDF and precipitation accumulation over 24 hours).
 # Because the Valid Time used in configuration file is set to one time (2022-09-14 at 23z) and the precipitation accumulation valid time is set to this same time, 
 # the observation window spans across the entire 2022-09-14 24 hour timeframe.
@@ -82,7 +84,7 @@ model_applications/precipitation/PointStat_fcstURMA_obsCOCORAHS_ASCIIprecip.conf
 #
 # METplus first loads all of the configuration files found in parm/metplus_config,
 # then it loads any configuration files passed to METplus via the command line,
-# i.e. parm/use_cases/model_applications/precipitation/PointStat_fcstURMA_obsCOCORAHS_ASCIIprecip.conf
+# i.e., parm/use_cases/model_applications/precipitation/PointStat_fcstURMA_obsCOCORAHS_ASCIIprecip.conf
 #
 # .. highlight:: bash
 # .. literalinclude:: ../../../../parm/use_cases/model_applications/precipitation/PointStat_fcstURMA_obsCOCORAHS_ASCIIprecip.conf
@@ -113,7 +115,15 @@ model_applications/precipitation/PointStat_fcstURMA_obsCOCORAHS_ASCIIprecip.conf
 # Python Embedding
 # ----------------
 #
-# This use case does not use Python embedding.
+# This use case uses one Python embedding script, read_cocorahs_point.py, to read the CoCoRaHS daily precipitation CSV file into ASCII2NC.
+# The script selects the observation date and time, station number, latitude, longitude, and total precipitation amount columns,
+# converts the CoCoRaHS time stamps into the YYYYMMDD_HHMMSS form that MET expects, treats a trace report of "T" as 0.0,
+# and fills in the message type (ADPSFC), elevation, variable name (TotalPrecipAmt), level, height, and QC string that the
+# 11-column MET point observation format requires.
+#
+# The script passes the precipitation values through unchanged, so they reach ASCII2NC in inches, the units CoCoRaHS reports.
+# That format carries no units of its own, so the conversion to millimeters and the units label are both applied in the
+# PointStat field configuration rather than in the script.
 
 ##############################################################################
 # User Scripting
@@ -177,6 +187,7 @@ model_applications/precipitation/PointStat_fcstURMA_obsCOCORAHS_ASCIIprecip.conf
 #   * PythonEmbeddingFileUseCase
 #   * PrecipitationAppUseCase
 #   * NETCDFFileUseCase
+#   * VxDataCoCoRaHS
 #
 #   Navigate to the :ref:`quick-search` page to discover other similar use cases.
 #

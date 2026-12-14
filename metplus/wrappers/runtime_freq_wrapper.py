@@ -38,6 +38,9 @@ class RuntimeFreqWrapper(CommandBuilder):
         'RUN_ONCE_FOR_EACH'
     ]
 
+    # input template label that is searched using the OFFSETS list
+    OFFSET_INPUT_LABEL = 'OBS'
+
     def __init__(self, config, instance=None):
         super().__init__(config, instance=instance)
         self.run_count = 0
@@ -106,9 +109,7 @@ class RuntimeFreqWrapper(CommandBuilder):
             err_msg = (f"{self.app_name.upper()}_RUNTIME_FREQ="
                        f"{c_dict['RUNTIME_FREQ']} not supported.")
             if hasattr(self, 'RUNTIME_FREQ_DEFAULT'):
-                self.logger.warning(
-                    f"{err_msg} Using {self.RUNTIME_FREQ_DEFAULT}"
-                )
+                self.logger.warning(f"{err_msg} Using {self.RUNTIME_FREQ_DEFAULT}")
                 c_dict['RUNTIME_FREQ'] = self.RUNTIME_FREQ_DEFAULT
             else:
                 self.log_error(err_msg)
@@ -171,8 +172,10 @@ class RuntimeFreqWrapper(CommandBuilder):
             # If templates were found with this prefix, use it
             if templates:
                 if found_prefix:
-                    self.logger.warning(f'{prefix_list[0]}_INPUT_TEMPLATE and '
-                                        f'{prefix}_INPUT_TEMPLATE are set. Using the former. ')
+                    self.logger.warning(
+                        f'{prefix_list[0]}_INPUT_TEMPLATE and '
+                        f'{prefix}_INPUT_TEMPLATE are set. Using the former.'
+                    )
                     continue
 
                 return_templates = templates.copy()
@@ -194,9 +197,12 @@ class RuntimeFreqWrapper(CommandBuilder):
             if template:
                 # log a warning if multiple formats of config are set
                 if template_found:
-                    self.logger.warning(f'{prefix_list[0]}_INPUT_FILE_LIST and '
-                                        f'{prefix}_INPUT_TEMPLATE are set. Using the former. ')
+                    self.logger.warning(
+                        f'{prefix_list[0]}_INPUT_FILE_LIST and '
+                        f'{prefix}_INPUT_TEMPLATE are set. Using the former.'
+                    )
                 c_dict['EXPLICIT_FILE_LIST'] = True
+                c_dict[f"{label}INPUT_FILE_LIST"] = template
                 template_dict[label.rstrip('_')] = (template, True, False)
                 template_found = True
 
@@ -363,6 +369,9 @@ class RuntimeFreqWrapper(CommandBuilder):
 
     def _get_leads_as_group(self, time_input):
         """!"""
+        if self.c_dict.get('SKIP_LEAD_SEQ', False):
+            return {'': [0]}
+
         lead_groups = get_lead_sequence_groups(self.config)
         if lead_groups:
             return lead_groups
@@ -625,11 +634,7 @@ class RuntimeFreqWrapper(CommandBuilder):
 
         msg = 'A problem occurred trying to obtain input files'
         if self.c_dict['ALLOW_MISSING_INPUTS']:
-            if self.c_dict.get('SUPPRESS_WARNINGS', False):
-                self.logger.debug(msg)
-            else:
-                self.logger.warning(msg)
-
+            self.log_warn_or_debug(msg, not self.c_dict.get('SUPPRESS_WARNINGS', False))
             return False
 
         # increment error counter for GridDiag because it does not log error for each missing file
@@ -875,7 +880,7 @@ class RuntimeFreqWrapper(CommandBuilder):
             self.c_dict[template_key] = template
             # if fill missing is true, data is not mandatory to find
             mandatory = required and not fill_missing
-            if label == 'OBS':
+            if label == self.OFFSET_INPUT_LABEL:
                 input_files, offset_time_info = (
                     self.find_obs_offset(time_info, mandatory=mandatory,
                                          return_list=True, allow_dir=self.c_dict.get('ALLOW_DIR', False))
@@ -906,8 +911,9 @@ class RuntimeFreqWrapper(CommandBuilder):
         ctrl_file = all_input_files.get('CTRL')
         if ctrl_file in fcst_files:
             # warn and remove control file if found
-            self.logger.warning(f"Control file found in ensemble list: "
-                                f"{ctrl_file}. Removing from list.")
+            self.logger.warning(
+                f"Control file found in ensemble list: {ctrl_file}. Removing from list."
+            )
             fcst_files.remove(ctrl_file)
 
         # check EnsembleStat number of files
@@ -951,7 +957,11 @@ class RuntimeFreqWrapper(CommandBuilder):
         list_file_dict = {}
         for identifier, input_files in all_input_files.items():
             if identifier.endswith('time_info'): continue
-            if len(input_files) == 1 and not force_list:
+            # if only 1 file was found,
+            # don't write a file list unless force_list is True or EXPLICIT_FILE_LIST is set
+            if (len(input_files) == 1 and
+                    (not force_list or
+                     self.c_dict.get('EXPLICIT_FILE_LIST', False))):
                 list_file_dict[identifier] = input_files[0]
                 continue
 
@@ -1056,12 +1066,19 @@ class RuntimeFreqWrapper(CommandBuilder):
         # add quotation marks around the file path if there is a space
         file_list = [f'"{remove_quotes(item)}"' if ' ' in item else item for item in file_list]
 
+        # MET only reads one ensemble mean file
+        if data_type == 'ENS_MEAN' and len(file_list) > 1:
+            self.logger.warning(
+                f'Multiple ensemble mean files found. Using {file_list[0]} '
+                f'and ignoring {", ".join(file_list[1:])}'
+            )
+
         # Dictionary to map data types to their corresponding commands
         data_type_handlers = {
             'CTRL': lambda files: self.infiles.append(f'-ctrl {files[0]}'),
             'OBS_GRID': lambda files: self.infiles.extend(f'-grid_obs {file}' for file in files),
             'OBS_POINT': lambda files: self.infiles.extend(f'-point_obs {file}' for file in files),
-            'ENS_MEAN': lambda files: self.infiles.extend(f'-ens_mean {file}' for file in files),
+            'ENS_MEAN': lambda files: self.infiles.append(f'-ens_mean {files[0]}'),
             'PAIRS': lambda files: self.infiles.extend(f'-pairs {file}' for file in files),
         }
 

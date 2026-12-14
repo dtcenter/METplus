@@ -3,6 +3,7 @@
 import pytest
 
 import os
+import datetime
 
 from metplus.wrappers.pair_stat_wrapper import PairStatWrapper
 
@@ -169,16 +170,16 @@ def test_pair_stat_missing_inputs(metplus_config, get_test_data_dir, run_all_and
          {'METPLUS_MASK_DICT': 'mask = {grid = ["FULL"];}',
           }),
         # mask.poly complex example
-        ({'PAIR_STAT_MASK_POLY': ('["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly" ];'),
+        ({'PAIR_STAT_MASK_POLY': ('["/met/base/share/met/poly/CAR.poly", '
+                                   '"/met/base/share/met/poly/GLF.poly", '
+                                   '"/met/base/share/met/poly/NAO.poly", '
+                                   '"/met/base/share/met/poly/SAO.poly" ];'),
           },
          {'METPLUS_MASK_DICT':
-              'mask = {poly = ["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-              '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-              '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-              '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly"];}',
+              'mask = {poly = ["/met/base/share/met/poly/CAR.poly", '
+              '"/met/base/share/met/poly/GLF.poly", '
+              '"/met/base/share/met/poly/NAO.poly", '
+              '"/met/base/share/met/poly/SAO.poly"];}',
           }),
         # mask grid empty string (should create empty list)
         ({'PAIR_STAT_MASK_GRID': '', },
@@ -404,40 +405,40 @@ def test_pair_stat_missing_inputs(metplus_config, get_test_data_dir, run_all_and
          {'METPLUS_SEEPS_P1_THRESH': 'seeps_p1_thresh = ge0.1&&le0.85;'}),
         # complex mask example
         ({'PAIR_STAT_MASK_GRID': 'FULL',
-          'PAIR_STAT_MASK_POLY': ('["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly" ];'),
+          'PAIR_STAT_MASK_POLY': ('["/met/base/share/met/poly/CAR.poly", '
+                                   '"/met/base/share/met/poly/GLF.poly", '
+                                   '"/met/base/share/met/poly/NAO.poly", '
+                                   '"/met/base/share/met/poly/SAO.poly" ];'),
           'PAIR_STAT_MASK_SID': 'one, two',
           'PAIR_STAT_MASK_LLPNT': (
          '{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; },'
          '{ name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }')},
          {'METPLUS_MASK_DICT': (
              'mask = {grid = ["FULL"];'
-             'poly = ["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-             '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-             '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-             '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly"];'
+             'poly = ["/met/base/share/met/poly/CAR.poly", '
+             '"/met/base/share/met/poly/GLF.poly", '
+             '"/met/base/share/met/poly/NAO.poly", '
+             '"/met/base/share/met/poly/SAO.poly"];'
              'sid = ["one", "two"];'
              'llpnt = [{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; }, { name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }];}'
           )}),
         # complex mask example, empty grid value
         ({'PAIR_STAT_MASK_GRID': '',
           'PAIR_STAT_MASK_POLY': (
-          '["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-          '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-          '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-          '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly" ];'),
+          '["/met/base/share/met/poly/CAR.poly", '
+          '"/met/base/share/met/poly/GLF.poly", '
+          '"/met/base/share/met/poly/NAO.poly", '
+          '"/met/base/share/met/poly/SAO.poly" ];'),
           'PAIR_STAT_MASK_SID': 'one, two',
           'PAIR_STAT_MASK_LLPNT': (
                   '{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; },'
                   '{ name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }')},
          {'METPLUS_MASK_DICT': (
                  'mask = {grid = [];'
-                 'poly = ["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-                 '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-                 '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-                 '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly"];'
+                 'poly = ["/met/base/share/met/poly/CAR.poly", '
+                 '"/met/base/share/met/poly/GLF.poly", '
+                 '"/met/base/share/met/poly/NAO.poly", '
+                 '"/met/base/share/met/poly/SAO.poly"];'
                  'sid = ["one", "two"];'
                  'llpnt = [{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; }, { name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }];}'
          )}),
@@ -624,6 +625,10 @@ def test_pair_stat_missing_inputs(metplus_config, get_test_data_dir, run_all_and
                                            'hour_interval = 12;}')}),
         ({'PAIR_STAT_POINT_WEIGHT_FLAG': 'SID', },
          {'METPLUS_POINT_WEIGHT_FLAG': 'point_weight_flag = SID;'}),
+        ({'PAIR_STAT_KDE_REF_ANGLE': '0.8', },
+         {'METPLUS_KDE_REF_ANGLE': 'kde_ref_angle = 0.8;'}),
+        ({'PAIR_STAT_WRITE_WEIGHTS': 'true', },
+         {'METPLUS_WRITE_WEIGHTS': 'write_weights = TRUE;'}),
         ({'PAIR_STAT_FCST_LEAD': '12, 180000', },
          {'METPLUS_FCST_LEAD': 'fcst_lead = ["12", "180000"];'}),
 
@@ -802,3 +807,46 @@ def test_get_config_file(metplus_config):
     config.set('config', 'PAIR_STAT_CONFIG_FILE', fake_config_name)
     wrapper = PairStatWrapper(config)
     assert wrapper.c_dict['CONFIG_FILE'] == fake_config_name
+
+
+@pytest.mark.parametrize(
+    'offsets, existing_offset, expected_offset', [
+        # 0: file found with first offset
+        ('0', 0, 0),
+        # 1: file only found with second offset
+        ('0, 3', 3, 3),
+        # 2: file only found with first offset
+        ('6, 3, 0', 6, 6),
+        # 3: no file found for offsets
+        ('0, 6', 3, None),
+    ]
+)
+@pytest.mark.wrapper_a
+def test_pair_stat_offsets(metplus_config, tmp_path, fcst_and_obs_data,
+                           offsets, existing_offset, expected_offset):
+    config = metplus_config
+    set_minimum_config_settings(config, fcst_and_obs_data)
+    input_dir = tmp_path
+    config.set('config', 'INPUT_MUST_EXIST', True)
+    config.set('config', 'PAIR_STAT_PAIRS_INPUT_DIR', str(input_dir))
+    config.set('config', 'PAIR_STAT_PAIRS_INPUT_TEMPLATE',
+               '{da_init?fmt=%Y%m%d%H}.txt')
+    config.set('config', 'PAIR_STAT_OFFSETS', offsets)
+
+    valid = datetime.datetime(2017, 5, 10, 12)
+    da_init = valid + datetime.timedelta(hours=existing_offset)
+    (input_dir / f"{da_init.strftime('%Y%m%d%H')}.txt").touch()
+
+    wrapper = PairStatWrapper(config)
+    assert wrapper.is_ok
+    time_info = {'valid': valid, 'lead': 0}
+    input_files, offset_time_info = wrapper.get_input_files(time_info)
+    if expected_offset is None:
+        assert input_files['PAIRS'] is None
+        last_err = wrapper.logger.error.call_args_list[-1][0][0]
+        assert f'using offsets {offsets.replace(" ", "")}' in last_err
+        return
+
+    assert input_files['PAIRS'] == [str(input_dir /
+                                         f"{da_init.strftime('%Y%m%d%H')}.txt")]
+    assert offset_time_info['offset_hours'] == expected_offset

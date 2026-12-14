@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 
 import pytest
+from unittest import mock
 
 import os
 from datetime import datetime, timedelta
 
 from metplus.wrappers.point_stat_wrapper import PointStatWrapper
+from metplus.util import ti_calculate
 from internal.tests.pytests.conftest import stat_runtime_freq_test_params
 
 fcst_dir = '/some/path/fcst'
@@ -171,16 +173,16 @@ def test_met_dictionary_in_var_options(metplus_config, fcst_and_obs_data):
          {'METPLUS_MASK_DICT': 'mask = {grid = ["FULL"];}',
           }),
         # mask.poly complex example
-        ({'POINT_STAT_MASK_POLY': ('["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly" ];'),
+        ({'POINT_STAT_MASK_POLY': ('["/met/base/share/met/poly/CAR.poly", '
+                                   '"/met/base/share/met/poly/GLF.poly", '
+                                   '"/met/base/share/met/poly/NAO.poly", '
+                                   '"/met/base/share/met/poly/SAO.poly" ];'),
           },
          {'METPLUS_MASK_DICT':
-              'mask = {poly = ["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-              '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-              '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-              '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly"];}',
+              'mask = {poly = ["/met/base/share/met/poly/CAR.poly", '
+              '"/met/base/share/met/poly/GLF.poly", '
+              '"/met/base/share/met/poly/NAO.poly", '
+              '"/met/base/share/met/poly/SAO.poly"];}',
           }),
         # mask grid empty string (should create empty list)
         ({'POINT_STAT_MASK_GRID': '', },
@@ -531,40 +533,40 @@ def test_met_dictionary_in_var_options(metplus_config, fcst_and_obs_data):
           'POINT_STAT_OBS_VALID_END': '{valid?fmt=%Y%m%d_%H?shift=6H}'}, {}),
         # complex mask example
         ({'POINT_STAT_MASK_GRID': 'FULL',
-          'POINT_STAT_MASK_POLY': ('["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly" ];'),
+          'POINT_STAT_MASK_POLY': ('["/met/base/share/met/poly/CAR.poly", '
+                                   '"/met/base/share/met/poly/GLF.poly", '
+                                   '"/met/base/share/met/poly/NAO.poly", '
+                                   '"/met/base/share/met/poly/SAO.poly" ];'),
           'POINT_STAT_MASK_SID': 'one, two',
           'POINT_STAT_MASK_LLPNT': (
          '{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; },'
          '{ name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }')},
          {'METPLUS_MASK_DICT': (
              'mask = {grid = ["FULL"];'
-             'poly = ["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-             '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-             '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-             '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly"];'
+             'poly = ["/met/base/share/met/poly/CAR.poly", '
+             '"/met/base/share/met/poly/GLF.poly", '
+             '"/met/base/share/met/poly/NAO.poly", '
+             '"/met/base/share/met/poly/SAO.poly"];'
              'sid = ["one", "two"];'
              'llpnt = [{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; }, { name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }];}'
           )}),
         # complex mask example, empty grid value
         ({'POINT_STAT_MASK_GRID': '',
           'POINT_STAT_MASK_POLY': (
-          '["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-          '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-          '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-          '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly" ];'),
+          '["/met/base/share/met/poly/CAR.poly", '
+          '"/met/base/share/met/poly/GLF.poly", '
+          '"/met/base/share/met/poly/NAO.poly", '
+          '"/met/base/share/met/poly/SAO.poly" ];'),
           'POINT_STAT_MASK_SID': 'one, two',
           'POINT_STAT_MASK_LLPNT': (
                   '{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; },'
                   '{ name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }')},
          {'METPLUS_MASK_DICT': (
                  'mask = {grid = [];'
-                 'poly = ["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-                 '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-                 '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-                 '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly"];'
+                 'poly = ["/met/base/share/met/poly/CAR.poly", '
+                 '"/met/base/share/met/poly/GLF.poly", '
+                 '"/met/base/share/met/poly/NAO.poly", '
+                 '"/met/base/share/met/poly/SAO.poly"];'
                  'sid = ["one", "two"];'
                  'llpnt = [{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; }, { name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }];}'
          )}),
@@ -835,6 +837,10 @@ def test_met_dictionary_in_var_options(metplus_config, fcst_and_obs_data):
                                            'hour_interval = 12;}')}),
         ({'POINT_STAT_POINT_WEIGHT_FLAG': 'SID', },
          {'METPLUS_POINT_WEIGHT_FLAG': 'point_weight_flag = SID;'}),
+        ({'POINT_STAT_KDE_REF_ANGLE': '0.8', },
+         {'METPLUS_KDE_REF_ANGLE': 'kde_ref_angle = 0.8;'}),
+        ({'POINT_STAT_WRITE_WEIGHTS': 'true', },
+         {'METPLUS_WRITE_WEIGHTS': 'write_weights = TRUE;'}),
         ({'POINT_STAT_OBTYPE_AS_GROUP_VAL_FLAG': 'FALSE', },
          {'METPLUS_OBTYPE_AS_GROUP_VAL_FLAG': 'obtype_as_group_val_flag = FALSE;'}),
         ({'OBS_POINT_STAT_INPUT_TEMPLATE': 'PYTHON_NUMPY= examples/read_met_point_obs.py /met_test/out/pb2nc/sample_pb.nc',
@@ -1010,3 +1016,50 @@ def test_get_config_file(metplus_config):
     config.set('config', 'POINT_STAT_CONFIG_FILE', fake_config_name)
     wrapper = PointStatWrapper(config)
     assert wrapper.c_dict['CONFIG_FILE'] == fake_config_name
+
+
+@pytest.mark.wrapper_a
+def test_point_stat_multiple_fcst_files(metplus_config, fcst_and_obs_data):
+    config = metplus_config
+    set_minimum_config_settings(config, fcst_and_obs_data)
+    wrapper = PointStatWrapper(config)
+    file_dict = {
+        'FCST': ['fcst_a.nc', 'fcst_b.nc'],
+        'OBS': ['obs_1.nc', 'obs_2.nc'],
+        'var_list': [],
+    }
+    with mock.patch.object(wrapper.logger, 'warning') as mock_warning:
+        wrapper.add_to_infiles(file_dict, {})
+    mock_warning.assert_called_once()
+    assert 'Using fcst_a.nc and ignoring fcst_b.nc' in mock_warning.call_args[0][0]
+    assert wrapper.infiles == ['fcst_a.nc', 'obs_1.nc', 'obs_2.nc']
+    assert file_dict['FCST'] == ['fcst_a.nc', 'fcst_b.nc']
+
+
+@pytest.mark.wrapper
+def test_point_stat_fcst_window_closest_file(metplus_config, fcst_and_obs_data,
+                                             tmp_path):
+    """With a file window, use the forecast file closest to the valid time
+    and keep all observation files in the window"""
+    names = ('20180131_2330', '20180201_0000', '20180201_0030')
+    for name in names:
+        (tmp_path / name).touch()
+    config = metplus_config
+    set_minimum_config_settings(config, fcst_and_obs_data)
+    config.set('config', 'FILE_WINDOW_BEGIN', -3600)
+    config.set('config', 'FILE_WINDOW_END', 3600)
+    wrapper = PointStatWrapper(config)
+    time_info = ti_calculate({
+        'valid': datetime.strptime("201802010000", '%Y%m%d%H%M'),
+        'lead': 0,
+    })
+    for data_type in ('FCST_', 'OBS_'):
+        wrapper.c_dict[f'{data_type}INPUT_DIR'] = str(tmp_path)
+        wrapper.c_dict[f'{data_type}INPUT_TEMPLATE'] = (
+            '{valid?fmt=%Y%m%d}_{valid?fmt=%H%M}'
+        )
+
+    fcst = wrapper.find_data(time_info, data_type='FCST_', return_list=True)
+    obs = wrapper.find_data(time_info, data_type='OBS_', return_list=True)
+    assert fcst == [str(tmp_path / '20180201_0000')]
+    assert obs == [str(tmp_path / name) for name in names]
