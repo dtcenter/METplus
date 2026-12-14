@@ -167,7 +167,7 @@ METplus Components Python Packages
   Description:
     A Pythonic binding for the C libraries libxml2 and libxslt
 
-.. dropdown:: matplotlib >=3.10.8
+.. dropdown:: matplotlib >=3.10.8,<3.11
 
   METplus Component: 
     | Select METplus Use Cases,
