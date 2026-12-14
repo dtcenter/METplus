@@ -155,6 +155,7 @@ model_applications/medium_range/PointStat_fcstGFS_obsGDAS_UpperAir_MultiField_Pr
 #   * NOAAEMCOrgUseCase
 #   * RegriddinginToolUseCase
 #   * ObsTimeSummaryUseCase
+#   * VxDataGDASPREP
 #
 #   Navigate to the :ref:`quick-search` page to discover other similar use cases.
 #

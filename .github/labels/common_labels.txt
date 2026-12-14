@@ -16,6 +16,7 @@
 {"name": "pull request: MODIFIES CONFIG OPTIONS","color": "c2e0c6","description": "Adds new or modifies existing configuration options","archived": false}
 {"name": "pull request: MODIFIES OUTPUT DATA","color": "c2e0c6","description": "Modifies existing output data values","archived": false}
 {"name": "pull request: MODIFIES OUTPUT FORMAT","color": "c2e0c6","description": "Adds new or modifies existing output file formats","archived": false}
+{"name": "claude-review","color": "ea2dc7","description": "Triggers the automated Claude Code PR review (remove and re-add to review again)","archived": false}
 {"name": "priority: blocker","color": "b60205","description": "Blocker","archived": false}
 {"name": "priority: high","color": "ed2939","description": "High Priority","archived": false}
 {"name": "priority: low","color": "cce88d","description": "Low Priority","archived": false}
@@ -48,6 +49,7 @@
 {"name": "requestor: NASA/CCMC","color": "3101c1","description": "NASA Community Coordinated Modeling Center","archived": false}
 {"name": "requestor: NASA/other","color": "3101c1","description": "NASA, not otherwise specified","archived": false}
 {"name": "requestor: NCAR","color": "3101c1","description": "National Center for Atmospheric Research","archived": false}
+{"name": "requestor: NCAR/BEACON","color": "3101c1","description": "NCAR Benchmark Evaluations for AI & Conventional NWP","archived": false}
 {"name": "requestor: NCAR/RAL","color": "3101c1","description": "NCAR Research Applications Laboratory","archived": false}
 {"name": "requestor: NCAR/MMM","color": "3101c1","description": "NCAR Meso and Microscale Meteorology Laboratory","archived": false}
 {"name": "requestor: NCAR/SIMA","color": "3101c1","description": "NCAR System for Integrated Modeling of the Atmosphere","archived": false}

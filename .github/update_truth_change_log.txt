@@ -74,3 +74,4 @@
 [20261110_17:46:46 develop] #3384 - Renames one TC-RMW output file name
 [20261111_15:53:04 develop] dtcenter/MET#3504 - Correcting the Gaussian grid delta lon to divide by Nx rather than Nx-1 causes small numeric differences in 10 METplus Use Cases.
 [20261113_19:27:42 develop] #3379 - Add new use cases GridStat_fcstMPAS_UGRID_obsMRMS_OK12km and PointStat_fcstMPAS_UGRID_obsMESONET_PyEmbed_OK12km
+[20261214_18:01:44 develop] #3463 - #3463 updated the marine_and_cryosphere/PointStat_fcstGFS_obsNDBC_WaveHeight use case to restrict the valid time window, which reduced the number of ascii obs but did not change the Point-Stat output
