@@ -501,28 +501,28 @@ in the
 .. dropdown:: DockerHub
 
    | **MET**
-   | *Last Updated:* November 16, 2026
+   | *Last Updated:* December 11, 2026
 
       .. code-block:: ini
 
-          docker pull dtcenter/met:13.0.0-rc1
+          docker pull dtcenter/met:13.0.0-rc2
 
      `dtcenter/met DockerHub <https://hub.docker.com/r/dtcenter/met>`_
 
    | **METplus**
-   | *Last Updated:* November 16, 2026
+   | *Last Updated:* December 11, 2026
 
       .. code-block:: ini
 
-          docker pull dtcenter/metplus:13.0.0-rc1
+          docker pull dtcenter/metplus:13.0.0-rc2
 
      `dtcenter/metplus DockerHub <https://hub.docker.com/r/dtcenter/metplus>`_
 
    | **METplus Analysis**
-   | *Last Updated:* November 16, 2026
+   | *Last Updated:* December 11, 2026
 
       .. code-block:: ini
 
-          docker pull dtcenter/metplus-analysis:13.0.0-rc1
+          docker pull dtcenter/metplus-analysis:13.0.0-rc2
 
      `dtcenter/metplus-analysis DockerHub <https://hub.docker.com/r/dtcenter/metplus-analysis>`_

@@ -19,7 +19,7 @@ is broken down into the following development cycles for each component:
 1. **Beta1** releases for the METplus components occurred around 2026-02-05.
 2. **Beta2** releases for the METplus components occurred around 2026-05-08.
 3. **Release Candidate 1** releases occurred around 2026-11-16.
-4. **Release Candidate 2** releases are scheduled for 2026-12-11.
+4. **Release Candidate 2** releases occurred around 2026-12-11.
 5. **Official Release** releases are scheduled for 2027-01-06.
 
 .. include:: existing_builds.rst
@@ -56,7 +56,8 @@ METplus Version 13.0.0 RC 2 Release Notes (2026-12-11)
 
   .. dropdown:: Bugfix
 
-     None
+     * Unset environment or config variable references are silently left in config values
+       (`#3472 <https://github.com/dtcenter/METplus/issues/3472>`_)
 
   .. dropdown:: New Wrappers
 
@@ -70,10 +71,15 @@ METplus Version 13.0.0 RC 2 Release Notes (2026-12-11)
 
      * List supported filename template tags for each wrapper
        (`#2903 <https://github.com/dtcenter/METplus/issues/2903>`_)
+     * Fix the GDAS prepbufr link and use case search in the Verification Datasets Guide
+       (`#3021 <https://github.com/dtcenter/METplus/issues/3021>`_)
+     * Update WCOSS2 Existing Builds
+       (`#3248 <https://github.com/dtcenter/METplus/issues/3248>`_)
 
   .. dropdown:: Build, repository, and test
 
-     None
+     * Update Ubuntu version in .readthedocs.yaml
+       (`#3262 <https://github.com/dtcenter/METplus/issues/3262>`_)
 
 
 METplus Version 13.0.0 Release Notes (2027-01-06)
@@ -178,10 +184,14 @@ METplus Version 13.0.0 Release Notes (2027-01-06)
 
      * List supported filename template tags for each wrapper
        (`#2903 <https://github.com/dtcenter/METplus/issues/2903>`_)
+     * Fix the GDAS prepbufr link and use case search in the Verification Datasets Guide
+       (`#3021 <https://github.com/dtcenter/METplus/issues/3021>`_)
      * Modify Release Guide for METplotpy version
        (`#3125 <https://github.com/dtcenter/METplus/issues/3125>`_)
      * Add info about conda installation
        (`#3171 <https://github.com/dtcenter/METplus/issues/3171>`_)
+     * Update WCOSS2 Existing Builds
+       (`#3248 <https://github.com/dtcenter/METplus/issues/3248>`_)
      * Add search keyword for AI use cases
        (`#3289 <https://github.com/dtcenter/METplus/issues/3289>`_)
      * Enhance the documentation by correcting broken links and typos
@@ -205,6 +215,8 @@ METplus Version 13.0.0 Release Notes (2027-01-06)
        (`#3227 <https://github.com/dtcenter/METplus/issues/3227>`_)
      * Automate link checking with Sphinx
        (`#3247 <https://github.com/dtcenter/METplus/issues/3247>`_)
+     * Update Ubuntu version in .readthedocs.yaml
+       (`#3262 <https://github.com/dtcenter/METplus/issues/3262>`_)
      * **Migrate to consistent numbering convention of 13.0 for all METplus components**
        (`#3272 <https://github.com/dtcenter/METplus/issues/3272>`_)
      * Add a metplus_components_v13.0_py3.14.sh script, update the modulefiles and the Existing Builds documentation
