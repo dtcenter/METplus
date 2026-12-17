@@ -13,12 +13,64 @@ discussions and begin conversations in the right place.
 Support Responsibilities
 ========================
 
-Staff members take turns monitoring Discussions throughout the week.
+Staff members take turns monitoring Discussions throughout the week. Each
+workday's assignee is recorded on the shared METplus team Google Calendar as
+an all-day event titled **METplus Support: <Name>**.
 
 All support members should follow up on existing Discussions in
 which they are assigned (i.e., tagged).
 
 The responsibilities for each assignee are described below.
+
+.. _user_support_slack:
+
+Slack Notifications and Draft Responses
+---------------------------------------
+
+The :ref:`cg-ci-discussion-slack` workflow posts each new discussion to the
+**#metplus-user-support** channel of the
+`DTCenter Slack workspace <https://dtcenter-projects.slack.com>`_. Everything
+about a discussion stays in one Slack thread:
+
+* The opening message links to the discussion, tags the support assignee, and
+  gives the date the initial response is due. A discussion posted before 5pm
+  Mountain Time is due the next workday, and one posted at or after 5pm the
+  workday after that, so Monday's assignee covers Thursday 5pm to Sunday 5pm.
+
+* Below it, a message labeled **AI-generated draft** holds a draft response
+  written by Claude from the METplus documentation and past discussions:
+
+  * It is **never** posted to GitHub. Check it, correct anything that is
+    wrong or unsupported, and post the reply on the discussion yourself.
+
+  * Copy only the text beside the **orange** bar. It is GitHub Markdown,
+    ready to paste into the discussion.
+
+  * Read the notes beside the **gray** bar, which point out claims to double
+    check, but never paste them into the discussion.
+
+* New comments from users outside the team are added to the thread, each
+  with a draft of a follow-up response.
+
+* When the discussion is marked as answered, a note is added to the thread
+  and the opening message is marked **Answered**.
+
+* At 5pm Mountain Time on each workday, a reminder is posted in the thread of
+  any discussion that is past its due date and still waiting on the team,
+  tagging the assignee for that date. Replying on GitHub, or marking an
+  answer, stops the reminders.
+
+The calendar determines who is tagged, so keep it current:
+
+* When someone covers another person's day, change that day's event to name
+  the person covering, e.g. **METplus Support: Julie for Tina Kalb**. Wording
+  after *for*, *sub*, *covering*, *swap*, or an opening parenthesis is
+  ignored, and a first name, or a first name and initials, is enough when it
+  identifies one person on the calendar.
+
+* The ten UCAR holidays are skipped automatically, even though the weekly
+  events remain on the calendar, so a discussion due on a holiday is due the
+  next workday instead.
 
 
 Review the Tips/Tricks Page
@@ -72,7 +124,7 @@ Review the `unanswered discussions <https://github.com/dtcenter/METplus/discussi
       inactivity.
 
     * If unsure how to proceed, post in the User Support Slack channel of
-      dtc-metplus.slack.com tagging the person who has been assisting the user.
+      dtcenter-projects.slack.com tagging the person who has been assisting the user.
 
 Review Answered Discussions that are Unlocked
 ---------------------------------------------
@@ -119,10 +171,10 @@ Actions for Handling New Discussions
     the documentation and point the user to the updated version.
 
   * If you can answer it with help from someone, post to the User Support Slack
-    channel of dtc-metplus.slack.com, asking for advice.
+    channel of dtcenter-projects.slack.com, asking for advice.
 
   * If it would be better to have someone else answer, coordinate in the User
-    Support Slack channel of dtc-metplus.slack.com or comment on the discussion
+    Support Slack channel of dtcenter-projects.slack.com or comment on the discussion
     with something like:
       
     *@<fill in username> would be the best person to address your question

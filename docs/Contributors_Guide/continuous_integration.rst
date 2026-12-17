@@ -540,8 +540,9 @@ Discussion Slack (discussion_slack.yml)
 
 This workflow posts each new
 `METplus GitHub Discussion <https://github.com/dtcenter/METplus/discussions>`_
-to the **#metplus-user-support** channel of the DTC Slack workspace, keeping
-all of the Slack messages about a discussion in a single thread. It also has
+to the **#metplus-user-support** channel of the DTCenter Slack workspace
+(dtcenter-projects.slack.com), keeping all of the Slack messages about a
+discussion in a single thread. It also has
 Claude draft a response for the support team to review, and it tags the team
 member assigned to provide the initial response. Its logic is in
 *.github/jobs/discussion_slack/*. It was added in
@@ -550,7 +551,8 @@ which records the design decisions.
 
 Claude's drafts are posted **only to Slack**, never to the discussion. A team
 member reviews the draft, corrects it as needed, and posts the actual reply
-on GitHub.
+on GitHub. :ref:`user_support_slack` describes how the support team uses the
+Slack threads.
 
 Discussions in the **Announcements**, **Release Acceptance Testing**, and
 **Polls** categories are skipped, since they are not support requests.
@@ -680,10 +682,8 @@ Configuration
 
 The workflow uses these repository settings:
 
-- **SLACK_BOT_TOKEN** (secret): the bot token of a Slack app installed in the
-  DTC workspace and invited to the channel, with the **chat:write**,
-  **channels:history** (**groups:history** for a private channel), and
-  **users:read** scopes.
+- **SLACK_BOT_TOKEN** (secret): the bot token (starting with *xoxb-*) of the
+  **METplus Discussions** Slack app, described below.
 - **METPLUS_SUPPORT_CALENDAR_ICS_URL** (secret): the secret address in iCal
   format of the shared METplus team calendar.
 - **CLAUDE_CODE_OAUTH_TOKEN** (secret): the same organization secret used by
@@ -695,6 +695,40 @@ The workflow uses these repository settings:
   a Slack profile, e.g. :code:`{"Jane Doe": "U01234567"}`.
 - **METPLUS_SUPPORT_CLAUDE_MODEL** (variable, optional): the Claude model to
   use, if not the Claude Code default.
+
+The **METplus Discussions** Slack app is installed in the DTCenter workspace
+and invited to the **#metplus-user-support** channel, which it must be a
+member of to read the channel's history. Its bot token is on the app's
+**OAuth & Permissions** page at https://api.slack.com/apps. To recreate the
+app, choose **Create New App**, then **From a manifest**, and use:
+
+.. code-block:: yaml
+
+   display_information:
+     name: METplus Discussions
+     description: Posts METplus GitHub Discussions to #metplus-user-support with draft responses for the support team.
+     background_color: "#000000"
+   features:
+     bot_user:
+       display_name: METplus Discussions
+       always_online: false
+   oauth_config:
+     scopes:
+       bot:
+         - chat:write
+         - channels:history
+         - users:read
+   settings:
+     org_deploy_enabled: false
+     socket_mode_enabled: false
+     token_rotation_enabled: false
+
+The **chat:write** scope posts and edits messages, **channels:history**
+(**groups:history** for a private channel) finds a discussion's thread, and
+**users:read** matches assignees to Slack members. Token rotation must stay
+off, since a rotating token expires after 12 hours and the workflow cannot
+refresh it. After installing the app, invite it to the channel with
+:code:`/invite @METplus Discussions`.
 
 This workflow replaces the discussion notifications of the GitHub app for
 Slack. Once it is in use, turn those off by running this in the
@@ -729,6 +763,20 @@ The script can also be run locally with :code:`--dry-run`, with
 :code:`GITHUB_TOKEN` set and the calendar read from a local file named by
 :code:`METPLUS_SUPPORT_CALENDAR_ICS_FILE`. See the script's
 :code:`--help` for its subcommands.
+
+To see the messages in Slack itself, run the script locally without
+:code:`--dry-run`, with :code:`SLACK_BOT_TOKEN` and :code:`SLACK_CHANNEL_ID`
+also set. Post to the real channel with care, since the whole team sees it:
+
+- Use an old discussion that is already answered, so the test thread is not
+  mistaken for one that needs a response.
+- Set :code:`SLACK_MEMBER_IDS` to map every assignee name to your own Slack
+  member ID, so that you are the only person tagged.
+- Run **prepare created**, then **draft** and **post-draft**, for the
+  discussion. The **answered** action finds the thread by the discussion's
+  creation time, so it does not find a thread posted for an old discussion.
+- Delete the test thread afterwards. The app can delete its own messages
+  with :code:`chat.delete`.
 
 Release Published (release_published.yml) - DEPRECATED
 ------------------------------------------------------
