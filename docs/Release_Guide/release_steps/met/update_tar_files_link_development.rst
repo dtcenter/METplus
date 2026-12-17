@@ -14,12 +14,18 @@ Release candidates use the same tar file as the official release, while betaN re
      runas met_test
      cd /d2/www/dtcenter/dfiles/code/METplus/MET/installation
 
-  - Confirm that the tar file for the METbaseimage version upon which the MET "X.Y" version depends exists.
+  - Find the METbaseimage version in the **met_base_tag** setting of
+    **.github/jobs/get_met_base_image.sh** on the MET *develop* branch
+    (e.g., **13.0**, which gives **tar_files.met-base-v13.0.tgz**).
+
+  - Confirm that the tar file for that METbaseimage version exists.
 
   .. parsed-literal::
 
      # Replace "A.B" with the METbaseimage version
      ls -l tar_files.met-base-vA.B.tgz
+
+  - If it does not exist, stop and ask the METbaseimage maintainers to publish it before continuing.
 
   - Add a link for the upcoming MET release to that METbaseimage version.
 
@@ -43,6 +49,9 @@ Release candidates use the same tar file as the official release, while betaN re
      cd /d2/www/dtcenter/dfiles/code/METplus/MET/installation
      ls -l tar_files.met-vX.Y.tgz
 
-  - If it no longer matches the METbaseimage version upon which the MET "X.Y" version depends,
+  - Compare it with the **met_base_tag** setting of **.github/jobs/get_met_base_image.sh**
+    on the MET *main_vX.Y* branch.
+
+  - If it no longer matches,
     rerun the **ln -sf** command from the *If creating an rc1 release* instructions above with the correct "A.B" version.
     Otherwise, continue to the next instruction.
