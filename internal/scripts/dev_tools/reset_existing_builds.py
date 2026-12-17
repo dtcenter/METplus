@@ -8,7 +8,8 @@ docs/Users_Guide/existing_builds.rst:
 
 * Adds "- Coming Soon!" to each dropdown menu label, except DERECHO and
   WCOSS2, and to any label that already has it.
-* Removes the date after each "Last Updated:", except for WCOSS2.
+* Removes the date after each "Last Updated:", except for WCOSS2, whether
+  the date is inside the italics or after them.
 * Replaces component versions with X.Y.Z-beta1 (X.Y.Z under the NCAR/RAL
   Common Installation) and sample data names with METplus-X.Y.
 * Sets the WCOSS2 version line to the next release version.
@@ -56,7 +57,9 @@ BETA_PLACEHOLDER = 'X.Y.Z-beta1'
 VERSION = r'\d+\.\d+\.\d+(?:-(?:beta|rc)\d+)?'
 
 DROPDOWN_RE = re.compile(r'^(\s*\.\. dropdown::)\s*(.*?)\s*$')
-LAST_UPDATED_RE = re.compile(r'\*Last [Uu]pdated:[^*]*\*')
+# "Last Updated:" with the date inside the italics (*Last Updated: May 1, 2026*)
+# or after them (*Last Updated:* May 1, 2026)
+LAST_UPDATED_RE = re.compile(r'\*Last [Uu]pdated:(?:\*[^\n]*|[^*\n]*\*)')
 
 # component names followed by a version, e.g. METplus-13.0.0-rc2
 COMPONENT_RE = re.compile(
