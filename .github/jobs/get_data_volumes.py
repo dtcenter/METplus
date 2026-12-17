@@ -13,6 +13,20 @@ from docker_utils import get_data_repo, DOCKERHUB_METPLUS_DATA_DEV
 from docker_utils import run_commands
 
 
+def get_available_volumes(branch_name):
+    """! Query DockerHub for the data volumes associated with a branch.
+
+    @param branch_name name of the branch to query
+    @returns names of the available volumes or None if the query failed
+    """
+    volumes = docker_get_volumes_last_updated(branch_name)
+    if volumes is None:
+        print("ERROR: Could not get available Docker data volumes "
+              f"for {branch_name}. Try rerunning failed jobs in GitHub Actions")
+        return None
+    return volumes.keys()
+
+
 def main(args):
     # get METplus version
     version_file = os.path.abspath(os.path.join(os.path.dirname(__file__),
@@ -51,13 +65,9 @@ def main(args):
     if branch_name.startswith('main_v'):
         branch_name = branch_name[5:]
 
-    # get all docker data volumes associated with current branch
-    try:
-        available_volumes = docker_get_volumes_last_updated(branch_name).keys()
-    except AttributeError:
-        print("ERROR: Could not get available Docker data volumes "
-              f"for {branch_name}. Try rerunning failed jobs in GitHub Actions")
-        return None
+    # docker data volumes associated with current branch, queried from
+    # DockerHub only when first needed
+    available_volumes = None
 
     # loop through arguments and get data volume for each category
     for model_app_name in args:
@@ -65,16 +75,12 @@ def main(args):
         # this will be switched to the dev version if reading output data
         repo_to_use = data_repo
 
-        # if getting all input data, set volume name to METplus version
-        if model_app_name == 'all_metplus_data':
-            volume_name = metplus_version
-
         # requested data volume is output data
         # should match output-{pr_dest_branch}-use_cases_{dataset_id}
         # where {pr_dest_branch} is the destination branch of the pull request
         # and {dataset_id} is the identifier of the dataset,
         # i.e. met_tool_wrapper_2_5-6
-        elif model_app_name.startswith('output-'):
+        if model_app_name.startswith('output-'):
             # set model_app_name to the dataset ID
             # set volume name to the string without '-use_cases_'
             prefix, model_app_name = model_app_name.rsplit('-use_cases_', 1)
@@ -89,9 +95,16 @@ def main(args):
 
         # if using development version and branch data volume is available
         # use it, otherwise use develop version of data volume
-        elif (metplus_version == 'develop' and
-              f'{branch_name}-{model_app_name}' in available_volumes):
-            volume_name = f'{branch_name}-{model_app_name}'
+        elif metplus_version == 'develop':
+            if available_volumes is None:
+                available_volumes = get_available_volumes(branch_name)
+                if available_volumes is None:
+                    return None
+
+            if f'{branch_name}-{model_app_name}' in available_volumes:
+                volume_name = f'{branch_name}-{model_app_name}'
+            else:
+                volume_name = f'{metplus_version}-{model_app_name}'
         else:
             volume_name = f'{metplus_version}-{model_app_name}'
 

@@ -170,16 +170,16 @@ def test_pair_stat_missing_inputs(metplus_config, get_test_data_dir, run_all_and
          {'METPLUS_MASK_DICT': 'mask = {grid = ["FULL"];}',
           }),
         # mask.poly complex example
-        ({'PAIR_STAT_MASK_POLY': ('["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly" ];'),
+        ({'PAIR_STAT_MASK_POLY': ('["/met/base/share/met/poly/CAR.poly", '
+                                   '"/met/base/share/met/poly/GLF.poly", '
+                                   '"/met/base/share/met/poly/NAO.poly", '
+                                   '"/met/base/share/met/poly/SAO.poly" ];'),
           },
          {'METPLUS_MASK_DICT':
-              'mask = {poly = ["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-              '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-              '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-              '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly"];}',
+              'mask = {poly = ["/met/base/share/met/poly/CAR.poly", '
+              '"/met/base/share/met/poly/GLF.poly", '
+              '"/met/base/share/met/poly/NAO.poly", '
+              '"/met/base/share/met/poly/SAO.poly"];}',
           }),
         # mask grid empty string (should create empty list)
         ({'PAIR_STAT_MASK_GRID': '', },
@@ -405,40 +405,40 @@ def test_pair_stat_missing_inputs(metplus_config, get_test_data_dir, run_all_and
          {'METPLUS_SEEPS_P1_THRESH': 'seeps_p1_thresh = ge0.1&&le0.85;'}),
         # complex mask example
         ({'PAIR_STAT_MASK_GRID': 'FULL',
-          'PAIR_STAT_MASK_POLY': ('["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-                                   '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly" ];'),
+          'PAIR_STAT_MASK_POLY': ('["/met/base/share/met/poly/CAR.poly", '
+                                   '"/met/base/share/met/poly/GLF.poly", '
+                                   '"/met/base/share/met/poly/NAO.poly", '
+                                   '"/met/base/share/met/poly/SAO.poly" ];'),
           'PAIR_STAT_MASK_SID': 'one, two',
           'PAIR_STAT_MASK_LLPNT': (
          '{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; },'
          '{ name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }')},
          {'METPLUS_MASK_DICT': (
              'mask = {grid = ["FULL"];'
-             'poly = ["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-             '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-             '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-             '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly"];'
+             'poly = ["/met/base/share/met/poly/CAR.poly", '
+             '"/met/base/share/met/poly/GLF.poly", '
+             '"/met/base/share/met/poly/NAO.poly", '
+             '"/met/base/share/met/poly/SAO.poly"];'
              'sid = ["one", "two"];'
              'llpnt = [{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; }, { name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }];}'
           )}),
         # complex mask example, empty grid value
         ({'PAIR_STAT_MASK_GRID': '',
           'PAIR_STAT_MASK_POLY': (
-          '["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-          '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-          '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-          '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly" ];'),
+          '["/met/base/share/met/poly/CAR.poly", '
+          '"/met/base/share/met/poly/GLF.poly", '
+          '"/met/base/share/met/poly/NAO.poly", '
+          '"/met/base/share/met/poly/SAO.poly" ];'),
           'PAIR_STAT_MASK_SID': 'one, two',
           'PAIR_STAT_MASK_LLPNT': (
                   '{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; },'
                   '{ name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }')},
          {'METPLUS_MASK_DICT': (
                  'mask = {grid = [];'
-                 'poly = ["{ENV[MET_BUILD_BASE]}/share/met/poly/CAR.poly", '
-                 '"{ENV[MET_BUILD_BASE]}/share/met/poly/GLF.poly", '
-                 '"{ENV[MET_BUILD_BASE]}/share/met/poly/NAO.poly", '
-                 '"{ENV[MET_BUILD_BASE]}/share/met/poly/SAO.poly"];'
+                 'poly = ["/met/base/share/met/poly/CAR.poly", '
+                 '"/met/base/share/met/poly/GLF.poly", '
+                 '"/met/base/share/met/poly/NAO.poly", '
+                 '"/met/base/share/met/poly/SAO.poly"];'
                  'sid = ["one", "two"];'
                  'llpnt = [{ name = "LAT30TO40"; lat_thresh = >=30&&<=40; lon_thresh = NA; }, { name = "BOX"; lat_thresh = >=20&&<=40; lon_thresh = >=-110&&<=-90; }];}'
          )}),

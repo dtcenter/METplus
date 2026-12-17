@@ -262,6 +262,7 @@ linkcheck_ignore = [
     r"https://nco\.sourceforge\.net/nco\.html",  # Ignore NCO documentation page
     r"https://www\.gnu\.org/.*",  # often slow or unreachable, both from GitHub Actions runners and elsewhere; check by hand
     r"https://www\.nssl\.noaa\.gov/.*",  # server omits its intermediate TLS certificate, which browsers tolerate but Python does not; check by hand
+    r"https://www\.aoml\.noaa\.gov/.*",  # 403s linkcheck and challenges browser-like user agents (bot/CI block); check by hand
 ]
 
 linkcheck_anchors = True
