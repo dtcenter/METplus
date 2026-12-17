@@ -86,9 +86,9 @@ else:
 
 verinfo = version
 
-# compute MET version as X+6.Y.0 of METplus version
+# compute minimum MET version as X.Y.0 of METplus version
 x, y, _ = __version__.split('.')
-met_version = f'{int(x)+6}.{y}.0'
+met_version = f'{x}.{y}.0'
 
 release_date = __release_date__
 
@@ -229,6 +229,44 @@ intersphinx_mapping = {'numpy':("https://numpy.org/doc/stable/", None)}
 # -- Include the CSS -------------------------------------------------------------------
 def setup(app):
     app.add_css_file("custom.css")
+
+# -- linkcheck builder configuration ----------------------------------
+# https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-the-linkcheck-builder
+
+linkcheck_timeout = 10
+linkcheck_retries = 2
+linkcheck_workers = 8
+
+# GitHub may return HTTP 400 to generic HTTP clients for some valid pages.
+# Use browser-like headers to prevent false positives during link checking.
+linkcheck_request_headers = {
+    "https://github.com/": {
+        "User-Agent": (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/138.0.0.0 Safari/537.36"
+        ),
+        "Accept": "text/html",
+    },
+}
+
+# GitHub's /releases/latest URL intentionally redirects to the current release tag.
+# Allow these dynamic redirects so linkcheck does not flag valid latest-release links.
+linkcheck_allowed_redirects = {
+    r"https://github\.com/.*/releases/latest":
+        r"https://github\.com/.*/releases/tag/.*",
+}
+
+linkcheck_ignore = [
+    r"https://docutils\.sourceforge\.io/.*", # 403s linkcheck (bot/CI block); verified valid manually
+    r"https://nco\.sourceforge\.net/nco\.html",  # Ignore NCO documentation page
+    r"https://www\.gnu\.org/.*",  # often slow or unreachable, both from GitHub Actions runners and elsewhere; check by hand
+    r"https://www\.nssl\.noaa\.gov/.*",  # server omits its intermediate TLS certificate, which browsers tolerate but Python does not; check by hand
+    r"https://www\.aoml\.noaa\.gov/.*",  # 403s linkcheck and challenges browser-like user agents (bot/CI block); check by hand
+]
+
+linkcheck_anchors = True
+linkcheck_anchors_ignore = ['^!']
 
 # -- Replace values in docs ------------------------------------------------------------
 rst_epilog = f"""

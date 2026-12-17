@@ -13,20 +13,11 @@ Condition codes: 0 for success, 1 for failure
 
 import os
 
-# handle if module can't be loaded to run wrapper
-WRAPPER_CANNOT_RUN = False
-EXCEPTION_ERR = ''
-try:
-    import netCDF4
-except Exception as err_msg:
-    WRAPPER_CANNOT_RUN = True
-    EXCEPTION_ERR = err_msg
-
 from ..util import getlist, get_storms, mkdir_p, skip_time
-from ..util import do_string_sub, parse_template, get_tags
+from ..util import do_string_sub, parse_template
 from ..util import get_lead_sequence, get_lead_sequence_groups
 from ..util import ti_get_hours_from_lead, ti_get_seconds_from_lead
-from ..util import ti_get_lead_string
+from ..util import ti_get_lead_string, ti_calculate
 from ..util import parse_var_list
 from ..util import add_to_time_input
 from ..util import field_read_prob_info, add_field_info_to_time_info
@@ -85,6 +76,7 @@ class SeriesAnalysisWrapper(RuntimeFreqWrapper):
         'FCST_FIELD',
         'OBS_FIELD',
         'STAT_LIST',
+        'METPLUS_TIME_OFFSET_WARNING',
     ]
 
     # variable names of output_stats dictionary
@@ -113,10 +105,6 @@ class SeriesAnalysisWrapper(RuntimeFreqWrapper):
 
         if self.c_dict['GENERATE_PLOTS']:
             self.plot_data_plane = self._plot_data_plane_init()
-
-        if WRAPPER_CANNOT_RUN:
-            self.log_error("There was a problem importing modules: "
-                           f"{EXCEPTION_ERR}\n")
 
         self.logger.debug("Initialized SeriesAnalysisWrapper")
 
@@ -462,11 +450,11 @@ class SeriesAnalysisWrapper(RuntimeFreqWrapper):
         all_files = []
         current_input_dict = input_dict.copy()
         for lead in leads:
-            if skip_time(current_input_dict, self.c_dict):
+            current_input_dict['lead'] = lead
+            if skip_time(ti_calculate(current_input_dict), self.c_dict):
                 self.logger.info(f'Skipping lead: {ti_get_lead_string(lead)}')
                 continue
 
-            current_input_dict['lead'] = lead
             new_files = self.get_all_files_for_lead(current_input_dict)
             self._update_list_with_new_files(new_files, all_files)
 
@@ -789,6 +777,7 @@ class SeriesAnalysisWrapper(RuntimeFreqWrapper):
             # get formatted field dictionary to pass into the MET config file
             fcst_field, obs_field = self.get_formatted_fields(var_info, time_info)
             if fcst_field is None:
+                self.clear()
                 continue
 
             self.format_field('FCST', fcst_field)
@@ -798,7 +787,9 @@ class SeriesAnalysisWrapper(RuntimeFreqWrapper):
 
             self.set_command_line_arguments(time_info)
 
-            self.find_and_check_output_file(time_info)
+            if not self.find_and_check_output_file(time_info):
+                self.clear()
+                continue
 
             if not self.build():
                 success = False
@@ -1018,8 +1009,7 @@ class SeriesAnalysisWrapper(RuntimeFreqWrapper):
                 return file_time_info
         return None
 
-    @staticmethod
-    def _get_netcdf_min_max(filepath, variable_name):
+    def _get_netcdf_min_max(self, filepath, variable_name):
         """! Determine the min and max for all lead times for each
            statistic and variable pairing.
 
@@ -1029,11 +1019,16 @@ class SeriesAnalysisWrapper(RuntimeFreqWrapper):
             None, None if something went wrong
         """
         try:
+            import netCDF4
             nc_var = netCDF4.Dataset(filepath).variables[variable_name]
             min_value = nc_var[:].min()
             max_value = nc_var[:].max()
             return min_value, max_value
         except (FileNotFoundError, KeyError):
+            return None, None
+        except (ImportError, RuntimeError):
+            self.logger.warning("Cannot compute min/max for NetCDF variable "
+                                "because netCDF4 package was not found")
             return None, None
 
     def get_formatted_fields(self, var_info, time_info):

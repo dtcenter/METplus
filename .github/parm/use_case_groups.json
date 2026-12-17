@@ -310,6 +310,11 @@
     "run": false
   },
   {
+    "category": "s2s_mme",
+    "index_list": "0-2",
+    "run": false
+  },
+  {
     "category": "short_range",
     "index_list": "0",
     "run": false
@@ -365,7 +370,7 @@
   },
   {
     "category": "short_range",
-    "index_list": "16",
+    "index_list": "16-17",
     "run": false
   },
   {
@@ -391,6 +396,11 @@
   {
     "category": "unstructured_grids",
     "index_list": "0",
+    "run": false
+  },
+  {
+    "category": "unstructured_grids",
+    "index_list": "1-2",
     "run": false
   }
 ]

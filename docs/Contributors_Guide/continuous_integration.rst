@@ -6,6 +6,7 @@ METplus utilizes GitHub Actions to run processes automatically when changes
 are pushed to GitHub. These tasks include:
 
 * Building documentation to catch warnings/errors
+* Checking documentation for broken external links
 * Building a Docker image to run tests
 * Creating/Updating Docker data volumes with new input data used for tests
 * Running unit tests
@@ -51,15 +52,18 @@ Documentation (documentation.yml)
 METplus documentation is written using Sphinx.
 The METplus components utilize ReadTheDocs to build and display documentation.
 However, ReadTheDocs will render the documentation when warnings occur.
-This GitHub Actions workflow is run to catch/report warnings and errors.
+This GitHub Actions workflow is run to catch/report warnings and errors,
+and to check the documentation for broken links
+(see :ref:`cg-ci-linkcheck`).
 
-This workflow is only triggered when changes are made to files under the
-**docs** directory of the METplus repository.
+This workflow is triggered by pushes that change files under the
+**docs** directory of the METplus repository, by every pull request,
+and manually with a **workflow_dispatch** event.
 It builds the documentation by running "make clean html" and
 makes the files available to download at the end of the workflow
 as a GitHub Actions artifact. This step is no longer mandatory because
 ReadTheDocs is configured to automatically generate the documentation for each
-branch/tag and publish it `online <https://metplus.readthedocs.io>`_.
+branch/tag and publish it `online <https://metplus.readthedocs.io/en/latest/>`_.
 
 The Makefile that runs sphinx-build was modified to write warnings and errors
 to a file called warnings.log using the -w argument. This file will be empty
@@ -76,6 +80,41 @@ artifact so it can be downloaded and reviewed. Artifacts can be found
 at the bottom of the workflow summary page when the workflow has completed.
 
 .. figure:: figure/ci-doc-artifacts.png
+
+.. _cg-ci-linkcheck:
+
+Checking Documentation Links
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+METplus documentation contains many links to external resources, such as
+academic papers, related software packages, and other websites. Over time,
+these external links can break as pages are moved or removed. After the
+documentation builds without warnings, the Documentation workflow runs
+Sphinx's ``linkcheck`` builder to identify broken links in the
+documentation.
+
+This step calls a :ref:`cg-ci-custom-actions` action,
+`dtcenter/metplus-action-linkcheck <https://github.com/dtcenter/metplus-action-linkcheck>`_,
+so that the logic to install documentation dependencies and run the
+``linkcheck`` builder does not need to be duplicated across the METplus
+component repositories. Each component runs it from its own
+Documentation workflow.
+
+Because it is part of the Documentation workflow, the link check runs
+whenever the Documentation workflow does.
+
+Links that fail because of a temporary network problem are re-checked
+after a delay before they are reported as broken. If broken links are
+found, the workflow job fails, as indicated by a red X. The broken links
+are listed in the job summary, and the full ``linkcheck`` report is made
+available for download as a GitHub Actions artifact.
+
+Some links may be intentionally excluded from this check. For example, a link
+may be valid but block automated/non-browser requests, or may point to a
+resource that is only reachable from an internal network. These exclusions
+are configured per repository in the ``linkcheck_ignore`` variable in that
+repository's **docs/conf.py** file. Ignored links are listed in the job
+summary so they can be checked by hand.
 
 .. _cg-ci-sonarqube:
 
@@ -95,7 +134,7 @@ specific infrastructure directories do not trigger this workflow.
 A **sonar-project.properties** file within each repository defines the
 configuration of the SonarQube scans for that code base. The SonarQube
 workflows for the Python-based METplus components are all very similar while
-the logic for the repositories with compiled code differ.
+the logic for the repositories with compiled code differs.
 
 The SonarQube workflows for the Python-based components (METplus, METplotpy,
 METcalcpy, and METdataio) run jobs to:
@@ -108,8 +147,8 @@ METcalcpy, and METdataio) run jobs to:
 * Run a SonarQube quality gate check job provided by SonarSource
  
 The quality gate check job pushes the scan results, including code coverage,
-to a [SonarQube server](https://needham.rap.ucar.edu/) hosted by the METplus
-team. All memebers of the DTCenter GitHub organization can access this server
+to a `SonarQube server <https://dtc-sca.rap.ucar.edu/>`_ hosted by the METplus
+team. All members of the DTCenter GitHub organization can access this server
 by logging in with their GitHub credentials.
 
 The SonarQube scans for MET and METviewer require that the code be built,
@@ -159,7 +198,7 @@ total number of **Code Smells** in the **Overall Code**. While a pull request
 can add new **Code Smells** that are not easily fixed, the overall number
 should be reduced.
 
-Developers are encouaraged to manually run the SonarQube workflow with the
+Developers are encouraged to manually run the SonarQube workflow with the
 GitHub **workflow_dispatch** option and check the results to confirm the
 quality of their code before submitting a pull request for review. Developers
 are encouraged to describe the SonarQube status of their proposed code changes
@@ -181,9 +220,10 @@ Differences can also occur when a new use case is added, as the new use case
 creates output that does not yet exist in the truth dataset.
 
 Once all differences are confirmed to be expected,
-the reference branch, e.g. develop-ref, needs to be updated. This triggers a
-:ref:`cg-ci-testing-workflow` that runs all of the use cases, creates
-Docker images with the new truth data, and pushes them to DockerHub.
+the reference branch, e.g., develop-ref, needs to be updated. This triggers the
+:ref:`cg-ci-update-truth-data` workflow, which reruns the use case groups that
+had differences, creates Docker images with the new truth data,
+and pushes them to DockerHub.
 This is done so that future pull requests will
 compare their results to the updated truth dataset.
 
@@ -216,6 +256,10 @@ The **Update Reference Branch** workflow is available to handle this step.
   the repository name before '#' symbol.
 * Enter a brief summary of the changes.
   Developers can navigate to the PRs for more information.
+* Leave the box to regenerate truth data for all use case groups unchecked
+  unless the truth data for every use case group needs to be recreated,
+  e.g., after a change to the Docker image or the testing environment that
+  is not reflected in the latest testing workflow run.
 
 .. figure:: figure/update_reference_branch.png
 
@@ -234,12 +278,13 @@ The **Update Reference Branch** workflow is available to handle this step.
 * Click "Confirm squash and merge." It is not necessary to wait for the
   automation checks to complete for this step.
 * Click the button to delete the *update_develop_XXXXXXXX* branch.
-* Monitor the `Update Input Test Data <https://github.com/dtcenter/METplus/actions/workflows/update_input_data.yml>`_ workflow run for the develop-ref branch and ensure that
-  all of the use cases run successfully and the final step named
+* Monitor the `Update Truth Data (automatic) <https://github.com/dtcenter/METplus/actions/workflows/update_truth_data.yml>`_
+  workflow run for the develop-ref branch and ensure that
+  all of the use cases run successfully and the final job named
   "Create Output Docker Data Volumes" completed successfully.
 * If any use cases fail, check that the input data has been updated following
   the instructions under :ref:`update-the-develop-data-directory` and rerun
-  all of the jobs of the -ref workflow.
+  all of the jobs of the -ref workflow run.
 
 .. _cg-ci-update-input-test-data:
 
@@ -253,7 +298,7 @@ This automatically happens as part of the :ref:`cg-ci-testing-workflow` when
 a push event occurs on a dtcenter/METplus branch.
 This step can be forced by using the **Update Input Test Data** workflow.
 
-This is workflow is typically used when a new use case is being provided by
+This workflow is typically used when a new use case is being provided by
 an external contributor and their pull request is coming from a forked
 repository.
 Only dtcenter/METplus workflows have permission to update the input test data.
@@ -274,15 +319,24 @@ by reviewing the log output from the workflow run.
 
 .. _cg-ci-update-truth-data:
 
-Update and Upload Truth Data (update_truth_data.yml)
-----------------------------------------------------
+Update Truth Data (automatic) (update_truth_data.yml)
+-----------------------------------------------------
 
-This workflow is triggered by pushes to reference branches (e.g. **develop-ref**
+This workflow is triggered by pushes to reference branches (e.g., **develop-ref**
 or **main_vX.Y-ref**). It locates the most recent testing workflow run from the
-corresponding base branch (e.g. **develop** or **main_vX.Y**). For each use case
+corresponding base branch (e.g., **develop** or **main_vX.Y**). For each use case
 group in which differences were flagged, rerun those use cases to generate
-update output files, save that output as the new truth dataset, and push
+updated output files, save that output as the new truth dataset, and push
 the new truth Docker data volume to DockerHub.
+All use case groups are run instead if no completed testing workflow run is
+found for the base branch, or if the box to regenerate truth data for all use
+case groups was checked when the :ref:`cg-ci-update-reference-branch`
+workflow was run.
+
+This workflow cannot be run manually. To update the truth data, use the
+:ref:`cg-ci-update-reference-branch` workflow, which records the change in the
+truth change log and creates the pull request into the reference branch that
+triggers this workflow when it is merged.
 
 .. _cg-ci-create-conda-envs:
 
@@ -293,6 +347,8 @@ Each use case group runs within a Conda environment. Since dependencies and
 use case groups change over time, the environment needs to be created for each
 METplus Coordinated vX.Y release. This workflow can be manually triggered to
 create these Conda environments and push the resulting images to DockerHub.
+
+See :ref:`cg-ci-add-conda-env` for more information.
 
 .. _cg-ci-release-checksum:
 
@@ -315,7 +371,7 @@ Create Release Docker Images (release-docker-images.yml)
 The METplus components build and push Docker images to DockerHub for each release.
 However, as time passes, those images can grow stale and vulnerabilities can
 accumulate in the packages and libraries they contain. Rebuilding these images
-periodically ensures the lastest patches are applied. This workflow is automatically
+periodically ensures the latest patches are applied. This workflow is automatically
 run on a schedule from the default branch of the METplus repositories to recreate
 Docker images for the currently supported versions of that component.
 By default, the most recent bugfix version of each supported 'vX.Y' release is
@@ -346,7 +402,7 @@ disabled via the Actions tab of the METplus GitHub webpage.
 This workflow is triggered when a release is published on GitHub.
 It uses cURL to trigger a Slack message on the DTC-METplus announcements
 channel that lists information about the release. A Slack bot was created
-through the Slack API and the webhook that generated for the Slack channel
+through the Slack API and the webhook that was generated for the Slack channel
 was saved as a GitHub Secret.
 
 .. _cg-ci-testing-workflow:
@@ -373,8 +429,8 @@ Event Control
 -------------
 
 The **on** keyword defines which events trigger the workflow
-to run. There are currently 3 types of events that trigger this workflow:
-**push**, **pull_request**, and **workflow_dispatch**.
+to run. There are currently 4 types of events that trigger this workflow:
+**push**, **pull_request**, **workflow_dispatch**, and **release**.
 The jobs that are run in this workflow depend on which event has triggered it.
 Many jobs are common to multiple events.
 To avoid creating multiple workflow .yml files that contain redundant jobs,
@@ -490,15 +546,54 @@ The inputs include:
 * The GitHub username that triggered the event in the external repository
   (optional)
 
-The MET, METcalcpy, and METplotpy repositories are configured to
+The MET, METcalcpy, METplotpy, and METdataio repositories are configured to
 trigger this workflow since they are used in 1 or more METplus use cases.
-Currently all 3 repositories only trigger when changes are pushed to their
-develop branch.
+Each of them triggers the workflow when changes are pushed to its *develop*
+branch or to one of its *main_vX.Y* branches. The 'ref' input is used to
+determine which METplus branch to run, e.g. changes pushed to *dtcenter/MET*
+main_v13.0 trigger a testing workflow that runs on the METplus main_v13.0
+branch. Before the 13.0 coordinated release, the component version numbers
+differed, so changes pushed to *dtcenter/MET* main_v12.2 ran on the METplus
+main_v6.2 branch.
 
-Future work is planned to support main_v* branches, which
-will involve using the 'ref' input to determine what to obtain in the workflow.
-For example, changes pushed to *dtcenter/MET* main_v10.1 should trigger a
-testing workflow that runs on the METplus main_v4.1 branch.
+A new testing workflow run cancels an in-progress run for the same branch or
+pull request only if both were triggered by the same repository. A run
+triggered by a change to MET does not cancel a run for a change pushed to
+METplus on the same branch, or a run triggered by METplotpy, but it does
+cancel an earlier run triggered by MET. A manual run with no repository
+input is treated as triggered by METplus.
+
+In all of these cases the run tests the branch that triggered it. The MET
+Docker image is read from the *dtcenter/met-dev* DockerHub repository, which
+holds an image for each MET branch, rather than from the *dtcenter/met*
+repository, which holds the official releases.
+
+.. _cg-ci-event-release:
+
+Release
+^^^^^^^
+
+::
+
+      release:
+        types:
+          - released
+
+This configuration triggers the workflow when an official METplus release is
+published. Pre-releases, such as a release candidate, do not trigger the
+workflow because the official releases of the other METplus components do not
+exist until the coordinated release is created.
+
+A METplus release is always created after every other METplus component has
+been released, so this is the only event that can test the full set of
+released components together. Unlike the other events, which test the branch
+that triggered the run, a release run obtains the official release of each
+component: the *dtcenter/met:X.Y-latest* Docker image and the *vX.Y.Z* tag of
+METcalcpy, METplotpy, and METdataio. The *X.Y-latest* MET image is the same
+image that is used to build the published METplus release image, and it always
+refers to the most recent MET release in that series. The tags of the analysis
+components are read from the **metplus/component_versions.py** lookup table,
+so that table must be up to date on the branch the release is created from.
 
 Jobs
 ----
@@ -554,6 +649,15 @@ the workflow. This is useful to see what information is available to use
 in the workflow based on the event.
 
 .. figure:: figure/ci-github-context.png
+
+For a **workflow_dispatch** event, this job also writes a summary to the
+workflow run's summary page using **.github/jobs/write_trigger_summary.sh**.
+For a run triggered by another repository, it lists the pull request that the
+commit was merged from (or notes that the commit was pushed directly), the
+commit and its author, the branch, and the user who pushed it. For a run
+started by hand, it lists who started it and on which branch. In both cases
+it also lists any inputs that override the default MET Docker image or
+METplotpy, METcalcpy, or METdataio branch.
 
 .. _cg-ci-job-control:
 
@@ -690,6 +794,18 @@ In addition to the jobs run for a push, the scripts will:
 
 See :ref:`cg-ci-create-output-data-volumes` for more information.
 
+.. _cg-ci-release-behavior:
+
+On Release
+""""""""""
+
+When an official METplus release is published, all of the use cases are run
+and their output is compared to the truth data for the corresponding
+*main_vX.Y* branch. The official release of each METplus component is used
+instead of the branch, so this run reports whether the released set of
+components works together. See :ref:`cg-ci-event-release` for more
+information.
+
 .. _cg-ci-commit-message-keywords:
 
 Commit Message Keywords
@@ -751,11 +867,13 @@ into the script that needs them using the **env** keyword.
 Force MET Version Used for Tests
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The tests typically use the develop version tag of the MET Docker image for
-development testing. If testing is done on a stable release, then the
-corresponding MET stable release will be used. However, there may be an
+The tests use the MET Docker image that matches the branch being tested: the
+*develop* tag for a development version and the *main_vX.Y* tag for a release
+branch, both from the dtcenter/met-dev DockerHub repository. When an official
+METplus release is published, the *dtcenter/met:X.Y-latest* release image is
+used instead. However, there may be an
 instance where a change in MET breaks something in another METplus component,
-i.e. METplotpy or METviewer, until a corresponding change is made to that
+i.e., METplotpy or METviewer, until a corresponding change is made to that
 component. If this occurs then some of the METplus use cases may break.
 
 Another situation that may require a different MET Docker image is if there
@@ -775,12 +893,12 @@ The format of the value is <REPO>:<TAG>
 where the DockerHub repo used is dtcenter/<REPO> and the tag used is <TAG>.
 
 Stable releases of MET are found in the
-`dtcenter/met DockerHub repo <https://hub.docker.com/repository/docker/dtcenter/met/general>`_
+`dtcenter/met DockerHub repo <https://hub.docker.com/r/dtcenter/met>`_
 and are named using the X.Y.Z version of the release,
 so setting **SET_MET_IMAGE=met:11.1.0** will use dtcenter/met:11.1.0.
 
 Development versions of MET are found in the
-`dtcenter/met-dev DockerHub repo <https://hub.docker.com/repository/docker/dtcenter/met-dev/general>`_
+`dtcenter/met-dev DockerHub repo <https://hub.docker.com/r/dtcenter/met-dev>`_
 and are named using the branch name,
 so setting **SET_MET_IMAGE=met-dev:feature_XYZ_info** will use
 dtcenter/met-dev:feature_XYZ_info.
@@ -832,7 +950,7 @@ after a feature branch is populated with the existing data for the use case
 category and the new data is added there. This data is used for testing the
 new use case in the automated tests. When the pull request for the new use
 case is approved, the new data is moved into the version of the
-data that corresponds to the upcoming release (i.e. v4.1)
+data that corresponds to the upcoming release (i.e., v4.1)
 so that it will be available for future tests. More details on this
 process can be found in the :ref:`use_case_input_data` section of the
 Add Use Cases chapter of the Contributor's Guide.
@@ -845,7 +963,7 @@ Unit Tests
 
 Unit tests are run via pytest.
 Groups of pytests are run in the 'pytests' job.
-The list of groups that will be run in the automated tests are found in
+The list of groups that will be run in the automated tests is found in
 .github/parm/pytest_groups.txt.
 See :ref:`cg-unit-tests` for more information on pytest groups.
 
@@ -883,14 +1001,14 @@ All Use Cases
 All of the existing use cases are listed in **all_use_cases.txt**,
 found in *internal/tests/use_cases*.
 
-The file is organized by use case category. Each category starts
-a line that following the format::
+The file is organized by use case category. Each category starts with
+a line that follows the format::
 
   Category: <category>
 
 where *<category>* is the name of the use case category.
 See :ref:`use_case_categories` for more information. If a use case
-is being added will go into a new category, 
+being added will go into a new category, 
 a new category definition line will have to be added
 to this file and the new use case added under it. Each use case
 in that category will be found on its own line after this line.
@@ -1106,6 +1224,10 @@ environments use this environment as a base.
 * xesmf 0.8.8
 * esmf 8.7.0
 
+**zarr_env**
+
+* All packages in py_embed_base_env
+* zarr 3.2.1
 
 Example::
 
@@ -1113,13 +1235,13 @@ Example::
 
 The above example uses the Conda environment
 in *dtcenter/metplus-envs*:**mp_analysis**.vX.Y to run a user script
-where X.Y is the version of METplus when the environment was lasted updated,
-e.g. 5.1.
+where X.Y is the version of METplus when the environment was last updated,
+e.g., 5.1.
 Note that only one dependency that contains the **_env** suffix can be supplied
 to a given use case.
 
 If a new use case requires packages that are not included in these environments,
-create a new discussion on the METplus Discussions board.
+see :ref:`cg-ci-add-conda-env`.
 
 Other Environments
 """"""""""""""""""
@@ -1163,7 +1285,7 @@ will use the **pygrib** environment to run::
     user_env_vars.MET_PYTHON_EXE=/usr/local/envs/pygrib/bin/python3
 
 Please see the
-`MET User's Guide <https://met.readthedocs.io/en/latest/Users_Guide/appendixF.html>`_
+`MET User's Guide <https://metplus.readthedocs.io/projects/met/en/latest/Users_Guide/appendixF.html>`_
 for more information on how to use Python Embedding.
 
 * **metviewer** - Used if METviewer should be made available to the use case.
@@ -1195,9 +1317,10 @@ for more information on how to use Python Embedding.
   *.github/actions/run_tests*) is used to create the testing environment and
   copy the required shapefiles into place.
 
+.. _cg-ci-add-conda-env:
 
-Creating New Python Environments
-""""""""""""""""""""""""""""""""
+Adding a New Conda Environment
+""""""""""""""""""""""""""""""
 
 In METplus v4.0.0 and earlier, a list of Python packages were added to use
 cases that required additional packages. These packages were either installed
@@ -1207,11 +1330,12 @@ creating Docker images that use Conda to create a Python environment that can
 run the use case. To see what is available in each of the existing Python
 environments, refer to the comments in the scripts found in
 *internal/scripts/docker_env/scripts*.
-New environments must be added by a METplus developer,
-so please create a discussion on the
-`METplus GitHub Discussions <https://met.readthedocs.io/en/latest/Users_Guide/appendixF.html>`_
-forum if none of these environments contain the package requirements
-needed to run a new use case.
+
+If none of these environments contain the package requirements
+needed to run a new use case, a new environment must be added by a METplus developer.
+See the instructions below or create a new discussion on the
+`METplus GitHub Discussions <https://github.com/login?return_to=https%3A%2F%2Fgithub.com%2Fdtcenter%2FMETplus%2Fdiscussions%2Fnew%2Fchoose>`_
+forum.
 
 A **README.md** file can be found in *internal/scripts/docker_env* that
 provides commands that can be run to recreate a Docker image if the
@@ -1227,6 +1351,51 @@ before creating an environment that builds upon these environments.
 Please note that some commands in the scripts are specific to
 the Docker environment and may need to be rerun to successfully
 build the environment locally.
+
+If a new use case requires a Python package that is not available in any of the
+existing Conda environments, a new environment should be created.
+The following steps should be taken to add a new environment:
+
+1. Create a new script in :code:`internal/scripts/docker_env/scripts/{ENV_NAME}_env.sh`
+   that either creates a new conda environment or clones an existing one to
+   add new packages. Typically environments are based on :code:`py_embed_base`
+   if they will be used for MET Python Embedding or based on :code:`metplotpy` or
+   :code:`mp_analysis` if they use METplus Analysis functionality.
+   Currently, most other environments are based on :code:`metplus_base` because
+   at a minimum they need :code:`python-dateutil`.
+   Unless a specific version is required, it is recommended to use the version
+   that Conda installs by default.
+   If the version number is not known, do not specify a version initially, then
+   add it to the script later. See the step about creating environments in
+   GitHub Actions for more information.
+
+2. Add a section to the :code:`README.md` file in :code:`internal/scripts/docker_env`
+   to include instructions on how to create the environment in Docker and
+   locally.
+
+3. Create a new job in :code:`.github/workflows/create_conda_envs.yml` so that
+   the environment can be created in GitHub Actions. The job should be
+   formatted so the job name matches the environment name and is checked in the
+   :code:`if` condition. The dependency (:code:`needs`) should also include
+   the base environment and the Dockerfile should be chosen based on the
+   environment criteria (e.g., :code:`metplus_base`, :code:`py_embed_base`, or
+   :code:`Dockerfile.cartopy` if it contains cartopy).
+
+4. After these files are added, run the **Create Conda Envs** GHA workflow
+   from the branch where the files were added via :code:`workflow_dispatch`,
+   providing the name of the new environment to create. This workflow
+   should run without errors. If the version number was not specified for any
+   of the packages, review the log output to determine which version was used.
+   Update the script to specify this version to ensure reproducibility.
+   For example, if the log output includes something like this::
+
+      #9 61.62   + zarr                     3.2.1  pyhc364b38_0     conda-forge      368kB
+
+   then update the script to specify :code:`zarr==3.2.1`.
+
+5. Add information about the new environment, including all version numbers,
+   to the :ref:`cg-ci-conda-environments` section.
+
 
 **Installing METplus Components**
 
@@ -1293,7 +1462,7 @@ Each use case group is defined with the following format::
 * **<INDEX_LIST>** is a list of indices of the use cases from
   **all_use_cases.txt** to run in the group.
   This can be a single integer, a comma-separated list of
-  integers, and a range of values with a dash, i.e. 0-3.
+  integers, and a range of values with a dash, i.e., 0-3.
 * **<RUN_STATUS>** is a boolean (true/false) value that determines if the use
   case group should be run. If the workflow job controls are not set to run
   all of the use cases, then only use case groups that are set to true are
@@ -1431,7 +1600,7 @@ using the **\-\-volumes-from** argument to the **docker run** command.
 Build Docker Test Environment
 """""""""""""""""""""""""""""
 
-A `Docker multi-stage build <https://docs.docker.com/develop/develop-images/multistage-build>`_
+A `Docker multi-stage build <https://docs.docker.com/build/building/multi-stage/>`_
 is used to create the Docker environment to run the use cases.
 The Docker images that contain the :ref:`cg-ci-use-case-dependencies` are
 built and the relevant files (such as the Conda environment files) are
@@ -1445,7 +1614,7 @@ Before **run_metplus.py** is called to run the use case,
 some other commands are run in the Docker container.
 For example, if another METplus Python component such as
 METcalcpy, METplotpy, or METdataio are required for the use case,
-the **develop** branch of those repositories are obtained the Python code
+the **develop** branch of those repositories is obtained and the Python code
 is installed in the Python (Conda) environment that will be used to
 run the use case.
 
@@ -1538,6 +1707,8 @@ the truth data, an artifact is created for the use case group. It contains
 files that differ so that the user can download and examine them. Files that
 are only found in one or the other are also included.
 
+.. _cg-ci-custom-actions:
+
 Custom GitHub Actions
 =====================
 
@@ -1546,6 +1717,11 @@ multiple GitHub Actions workflows across multiple METplus GitHub repositories.
 Each custom action is stored in its own GitHub repository.
 Navigate to the GitHub repository for a custom action to learn more about
 using it.
+
+Custom actions in METplus may be implemented as Docker container actions,
+JavaScript actions, or composite actions. Composite actions are the
+preferred approach for new development going forward, since they avoid
+Docker image build/pull overhead and are not restricted to Linux runners.
 
 Free Disk Space
 ---------------
@@ -1585,3 +1761,11 @@ Create Checksum for Release
 Add a checksum to a release
 
 `dtcenter/metplus-action-release-checksum <https://github.com/dtcenter/metplus-action-release-checksum>`_
+
+Check Documentation Links
+-------------------------
+
+Runs Sphinx's ``linkcheck`` builder against a METplus component's
+documentation to identify broken external links.
+
+`dtcenter/metplus-action-linkcheck <https://github.com/dtcenter/metplus-action-linkcheck>`_

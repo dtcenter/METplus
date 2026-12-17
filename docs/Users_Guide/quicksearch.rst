@@ -93,6 +93,7 @@ Use Cases by Application:
    | `Subseasonal to Seasonal <../search.html?q=S2SAppUseCase&check_keywords=yes&area=default>`_
    | `Subseasonal to Seasonal: Madden-Julian Oscillation <../search.html?q=S2SMJOAppUseCase&check_keywords=yes&area=default>`_
    | `Subseasonal to Seasonal: Mid-Latitude <../search.html?q=S2SMidLatAppUseCase&check_keywords=yes&area=default>`_
+   | `Subseasonal to Seasonal: Multi-Model Ensemble <../search.html?q=S2SMMEAppUseCase&check_keywords=yes&area=default>`_
    | `Tropical Cyclone and Extra-Tropical Cyclone <../search.html?q=TCandExtraTCAppUseCase&check_keywords=yes&area=default>`_
 
 .. only:: latex
@@ -113,6 +114,7 @@ Use Cases by Application:
    | **Subseasonal to Seasonal**: *S2SAppUseCase*
    | **Subseasonal to Seasonal: Madden-Julian Oscillation**: *S2SMJOAppUseCase*
    | **Subseasonal to Seasonal: Mid-Latitude**: *S2SMidLatAppUseCase*
+   | **Subseasonal to Seasonal: Multi-Model Ensemble**: *S2SMMEAppUseCase*
    | **Tropical Cyclone and Extra-Tropical Cyclone**: *TCandExtraTCAppUseCase*
 
 Use Cases by Organization:
@@ -148,7 +150,7 @@ Use Cases by Feature:
 .. only:: html
 
    | `Introductory Example <../search.html?q=ExampleToolUseCase&check_keywords=yes&area=default>`_
-   | `AI Weather Prediction <../search.html?q=AIWPUseCase&check_keywords=yes&area=default>`_
+   | `AI <../search.html?q=AIUseCase&check_keywords=yes&area=default>`_
    | `Climatology <../search.html?q=ClimatologyUseCase&check_keywords=yes&area=default>`_
    | `Custom String Looping <../search.html?q=CustomStringLoopingUseCase&check_keywords=yes&area=default>`_
    | `DataIngest <../search.html?q=DataIngestUseCase&check_keywords=yes&area=default>`_
@@ -178,12 +180,13 @@ Use Cases by Feature:
    | `Times from Template <../search.html?q=TimesFromTemplateUseCase&check_keywords=yes&area=default>`_
    | `Tropical Cyclone <../search.html?q=TropicalCycloneUseCase&check_keywords=yes&area=default>`_
    | `Validation of Models or Analyses <../search.html?q=ValidationUseCase&check_keywords=yes&area=default>`_
+   | `Unstructured Grid <../search.html?q=UnstructuredGridUseCase&check_keywords=yes&area=default>`_
    | `User Defined Script <../search.html?q=UserScriptUseCase&check_keywords=yes&area=default>`_
 
 .. only:: latex
 
    | **Introductory Example**: *ExampleToolUseCase*
-   | `AI Weather Prediction <../search.html?q=AIWPUseCase&check_keywords=yes&area=default>`_
+   | **AI**: *AIUseCase*
    | **Climatology**: *ClimatologyUseCase*
    | **Custom String Looping**: *CustomStringLoopingUseCase*
    | **DataIngest**: *DataIngestUseCase*
@@ -213,6 +216,7 @@ Use Cases by Feature:
    | **Times from Template**: *TimesFromTemplateUseCase*
    | **Tropical Cyclone**: *TropicalCycloneUseCase*
    | **Validation of Models or Analyses**: *ValidationUseCase*
+   | **Unstructured Grid**: *UnstructuredGridUseCase*
    | **User Defined Script**: *UserScriptUseCase*
 
 Use cases by File Format:
@@ -228,6 +232,7 @@ Use cases by File Format:
    | `Python Embedding <../search.html?q=PythonEmbeddingFileUseCase&check_keywords=yes&area=default>`_
    | `prepBUFR <../search.html?q=prepBUFRFileUseCase&check_keywords=yes&area=default>`_
    | `WRF <../search.html?q=WRFFileUseCase&check_keywords=yes&area=default>`_
+   | `Zarr <../search.html?q=ZarrFileUseCase&check_keywords=yes&area=default>`_
 
 .. only:: latex
 
@@ -239,3 +244,4 @@ Use cases by File Format:
    | **Python Embedding**: *PythonEmbeddingFileUseCase*
    | **prepBUFR**: *prepBUFRFileUseCase*
    | **WRF**: *WRFFileUseCase*
+   | **Zarr**: *ZarrFileUseCase*
