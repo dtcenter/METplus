@@ -89,6 +89,10 @@ THREAD_RETRY_DELAY = 60
 REMINDER_MAX_AGE_DAYS = 90
 
 SLACK_TEXT_LIMIT = 39000
+
+# Colors of the bars beside Claude's reply (METplus orange) and notes.
+REPLY_COLOR = '#F58220'
+NOTES_COLOR = '#9E9E9E'
 EXCERPT_LENGTH = 300
 
 GITHUB_GRAPHQL_URL = 'https://api.github.com/graphql'
@@ -527,8 +531,13 @@ class Slack:
             return result
         raise RuntimeError('Slack {} was rate limited'.format(method))
 
-    def post(self, text, thread_ts=None, metadata=None, mrkdwn=True):
-        """Post a message, in a thread if thread_ts is set. Returns its ts."""
+    def post(self, text, thread_ts=None, metadata=None, mrkdwn=True,
+             attachments=None):
+        """Post a message, in a thread if thread_ts is set. Returns its ts.
+
+        @param attachments list of (color, title, text) tuples, shown below
+         the message as plain text beside a colored bar
+        """
         params = {
             'channel': self.channel,
             'text': truncate(text, SLACK_TEXT_LIMIT),
@@ -540,6 +549,14 @@ class Slack:
             params['thread_ts'] = thread_ts
         if metadata:
             params['metadata'] = metadata
+        if attachments:
+            params['attachments'] = [{
+                'color': color,
+                'title': title,
+                'text': truncate(slack_escape(body), SLACK_TEXT_LIMIT),
+                'fallback': title,
+                'mrkdwn_in': [],
+            } for color, title, body in attachments]
         if self.dry_run:
             print_dry_run('chat.postMessage', params)
             return DRYRUN_TS
@@ -1043,16 +1060,18 @@ def post_draft(args, slack):
     which = 'follow-up' if state.get('kind') == 'follow-up' else 'initial'
     reply, notes = split_draft(path.read_text() if path.is_file() else '')
     if reply:
-        header = (':robot_face: *AI-generated draft of the {} response, for '
-                  'staff review.* It has not been posted to GitHub. Check it, '
-                  'correct it, and post the reply on the discussion '
-                  'yourself. The text below is GitHub Markdown.'.format(which))
-        slack.post(header, thread_ts=state['thread_ts'])
-        slack.post(reply, thread_ts=state['thread_ts'], mrkdwn=False)
+        # One message: the reply beside an orange bar, ready to copy, and
+        # any notes for the reviewer beside a gray bar below it.
+        attachments = [(REPLY_COLOR, 'Proposed reply (GitHub Markdown)',
+                        reply)]
         if notes:
-            slack.post(':memo: *Claude\'s notes for the reviewer* (not part '
-                       'of the reply):\n' + slack_escape(notes),
-                       thread_ts=state['thread_ts'])
+            attachments.append((NOTES_COLOR, "Claude's notes for the "
+                                'reviewer (not part of the reply)', notes))
+        slack.post(':robot_face: *AI-generated draft of the {} response, for '
+                   'staff review.* It has not been posted to GitHub. Check '
+                   'it, correct it, and paste the text beside the orange bar '
+                   'into the discussion.'.format(which),
+                   thread_ts=state['thread_ts'], attachments=attachments)
     else:
         slack.post(':warning: Claude could not draft the {} response for '
                    'this discussion. See the workflow log at {}.'.format(

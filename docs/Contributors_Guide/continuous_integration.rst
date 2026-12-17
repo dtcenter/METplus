@@ -667,8 +667,9 @@ Claude's output is only ever posted to Slack. The prompt asks Claude to put
 the reply between *<reply>* and *</reply>* lines and any notes for the
 reviewer, such as claims to double check, between *<notes>* and *</notes>*
 lines. Only the text inside the tags is posted, so remarks Claude makes about
-its own progress are left out. The notes are posted as a separate message
-after the draft.
+its own progress are left out. The draft is posted as one message, with the
+reply beside an orange bar, as plain text ready to paste into the discussion,
+and any notes beside a gray bar below it.
 
 The prompt is in *.github/jobs/discussion_slack/prompt.md*. The version of
 Claude Code is pinned in the workflow file, so updating it is a reviewed

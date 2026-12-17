@@ -392,9 +392,11 @@ class FakeSlack(ds.Slack):
         self.posts = []
         self.updates = []
 
-    def post(self, text, thread_ts=None, metadata=None, mrkdwn=True):
+    def post(self, text, thread_ts=None, metadata=None, mrkdwn=True,
+             attachments=None):
         self.posts.append({'text': text, 'thread_ts': thread_ts,
-                           'metadata': metadata, 'mrkdwn': mrkdwn})
+                           'metadata': metadata, 'mrkdwn': mrkdwn,
+                           'attachments': attachments})
         return '1000.{:06d}'.format(len(self.posts))
 
     def update(self, ts, text, metadata=None):
@@ -784,10 +786,11 @@ def test_post_draft(tmp_path, monkeypatch):
     slack = FakeSlack()
     ds.post_draft(ds.make_parser().parse_args(
         ['--context-dir', str(context), 'post-draft']), slack)
-    assert [p['thread_ts'] for p in slack.posts] == ['5.5', '5.5']
+    assert len(slack.posts) == 1
+    assert slack.posts[0]['thread_ts'] == '5.5'
     assert 'follow-up response' in slack.posts[0]['text']
-    assert slack.posts[1] == {'text': '**Draft** text', 'thread_ts': '5.5',
-                              'metadata': None, 'mrkdwn': False}
+    assert slack.posts[0]['attachments'] == [
+        (ds.REPLY_COLOR, 'Proposed reply (GitHub Markdown)', '**Draft** text')]
 
 
 @pytest.mark.parametrize('text, reply, notes', [
@@ -832,10 +835,30 @@ def test_post_draft_with_notes(tmp_path):
     slack = FakeSlack()
     ds.post_draft(ds.make_parser().parse_args(
         ['--context-dir', str(context), 'post-draft']), slack)
-    assert len(slack.posts) == 3
-    assert slack.posts[1]['text'] == 'Reply text'
-    assert slack.posts[2]['text'].endswith('Check &lt;this&gt;.')
-    assert slack.posts[2]['mrkdwn'] is True
+    assert len(slack.posts) == 1
+    reply, notes = slack.posts[0]['attachments']
+    assert reply[0] == ds.REPLY_COLOR and reply[2] == 'Reply text'
+    assert notes[0] == ds.NOTES_COLOR and notes[2] == 'Check <this>.'
+
+
+def test_post_attachments(monkeypatch):
+    calls = []
+
+    def fake_call(self, method, params, post=True):
+        calls.append((method, params))
+        return {'ok': True, 'ts': '1.2'}
+
+    monkeypatch.setattr(ds.Slack, 'call', fake_call)
+    slack = ds.Slack('xoxb-test', 'C123')
+    slack.post('Header', thread_ts='5.5', attachments=[
+        ('#F58220', 'Reply', 'See <@U123> & <!channel> **here**.')])
+    params = calls[0][1]
+    assert params['attachments'] == [{
+        'color': '#F58220', 'title': 'Reply',
+        # Escaped so Slack shows the text as written and pings no one
+        'text': 'See &lt;@U123&gt; &amp; &lt;!channel&gt; **here**.',
+        'fallback': 'Reply', 'mrkdwn_in': []}]
+    assert params['thread_ts'] == '5.5'
 
 
 def test_post_draft_failure_note(tmp_path, monkeypatch):
