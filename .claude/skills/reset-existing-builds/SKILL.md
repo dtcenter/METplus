@@ -64,12 +64,17 @@ python3 internal/scripts/dev_tools/reset_existing_builds.py <next version> --dry
 
 ### 4. Get the change onto develop
 
-Ask the user which way to go, and wait for a clear answer:
+Ask the user which way to go, and wait for a clear answer. Pushing to
+`develop` is the usual way, so offer it first:
 
-- **Commit to develop and push**, as the Release Guide step does along with
-  the `metplus/VERSION` change. Commit with a message such as
+- **Commit to develop and push.** This is how the `metplus/VERSION` change in
+  the same Release Guide step reaches `develop`, so the reset can go with it.
+  Commit with a message such as
   `Reset Existing Builds page for <next version>`, then `git push origin develop`.
-- **Open a pull request.** Create a branch named after the issue for the
+  If the push is rejected for lack of permission, offer a pull request
+  instead.
+- **Open a pull request**, for someone without push access to `develop` or
+  who wants the change reviewed first. Create a branch named after the issue for the
   release work if the user gives one (`feature_<issue>_reset_existing_builds`),
   commit, push it, and open a pull request into `develop` using
   `.github/pull_request_template.md`, as `AGENTS.md` describes. Add the
