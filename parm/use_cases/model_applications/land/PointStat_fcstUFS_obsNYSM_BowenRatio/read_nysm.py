@@ -156,6 +156,8 @@ for row in station_metadata.itertuples():
         # If for some reason there was no flux data found for the date range requested, report and move to the next site
         if len(file_data)==0:
           print(f"WARNING! NO FLUX DATA FOUND FOR {row.stid} FOR REQUESTED DATES.\n")
+          continue
+
         else:
           print(f"ADDING FLUX DATA FOR STATION: {row.stid}\n")
     
@@ -166,7 +168,7 @@ for row in station_metadata.itertuples():
           data['flux H_ok'] = data['flux H_ok'].astype('float') * 10.0
           data['flux G_6cm_ok'] = data['flux G_6cm_ok'].astype('float') * 10.0
 
-          # Now combine the manual QC with the automated QC value for H and LE. Anything > 10 passed automated and manual QC,
+          # Now combine the manual QC with the automated QC value for H and LE. Anything > 10 passed manual QC,
           # while anything less than 10 did not pass the manual QC.
           data['flux_LE_flag'] = data['flux LE_ok'].astype('float') + data['flux LE_QC'].astype('float')
           data['flux_H_flag'] = data['flux H_ok'].astype('float') + data['flux H_QC'].astype('float')
@@ -206,10 +208,17 @@ for row in station_metadata.itertuples():
     # Reset the index so it's just integers and not the times
     data = data.reset_index()
 
+    # Compute the Bowen Ratio from the sensible and latent heat flux columns
+    data['derived_bowen'] = data['flux_H']/data['flux_LE']
+
+    # Only retain Bowen Ratio where the LE values from the obs are sufficiently different from zero w/m2. Otherwise insert 0 for the Bowen Ratio.
+    valid_le_values = (data['flux_LE']<-1.0*min_latent_heat_flux) | (data['flux_LE']>min_latent_heat_flux)
+    data['derived_bowen'] = data['derived_bowen'].where(valid_le_values,other=0.0,inplace=False)
+
     # Use "melt" from Pandas to switch this from a wide dataframe to a long dataframe for each variable and time
     # The flux sites have additional QC to carry along
     if isFlux:
-      melt_var_list = full_var_list + flux_site_qc_flags
+      melt_var_list = full_var_list + flux_site_qc_flags + ['derived_bowen']
     else:
       melt_var_list = full_var_list
     met_df = pd.melt(data,
@@ -309,6 +318,17 @@ for row in station_metadata.itertuples():
       met_df.loc[fluxBOW, 'var'] = 'BOWEN'
       met_df.loc[fluxBOW, 'lvl'] = 'L0'
       met_df.loc[fluxBOW, 'qc'] = qcBOWvals.values
+
+      fluxDBOW = met_df['var'] == 'derived_bowen'
+      qcDBOWbool = (qcLEVals.values > 10) & (qcHVals.values > 10)
+      qcDBOWvals = qcDBOWbool + 10
+      qcDBOWvals = pd.Series(qcDBOWvals)
+      qcDBOWvals = qcDBOWvals.astype('str')
+      qcDBOWvals = qcDBOWvals.replace('-9999','NA')
+      met_df.loc[fluxDBOW, 'hgt'] = 0
+      met_df.loc[fluxDBOW, 'var'] = 'D_BOWEN'
+      met_df.loc[fluxDBOW, 'lvl'] = 'L0'
+      met_df.loc[fluxDBOW, 'qc'] = qcDBOWvals.values
 
       # Remove any of the flux flags as we don't need them for MET
       met_df = met_df[~met_df['var'].isin(flux_site_qc_flags)]
