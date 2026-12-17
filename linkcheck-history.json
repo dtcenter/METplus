@@ -83,6 +83,13 @@
     "failure_count": 0,
     "last_status": "ok"
   },
+  "https://api.slack.com/apps": {
+    "last_seen": "2026-12-17T22:37:46Z",
+    "last_checked": "2026-12-17T22:37:46Z",
+    "last_success": "2026-12-17T22:37:46Z",
+    "failure_count": 0,
+    "last_status": "ok"
+  },
   "https://apptainer.org/docs/user/1.0/build_env.html#temporary-folders": {
     "last_seen": "2026-12-17T22:42:01Z",
     "last_checked": "2026-12-17T22:42:01Z",
@@ -91,9 +98,9 @@
     "last_status": "ok"
   },
   "https://claude.com/claude-code": {
-    "last_seen": "2026-12-17T22:18:52Z",
-    "last_checked": "2026-12-17T22:18:52Z",
-    "last_success": "2026-12-17T22:18:52Z",
+    "last_seen": "2026-12-17T22:37:46Z",
+    "last_checked": "2026-12-17T22:37:46Z",
+    "last_success": "2026-12-17T22:37:46Z",
     "failure_count": 0,
     "last_status": "ok"
   },
@@ -346,6 +353,15 @@
     "last_success": "2026-12-17T22:42:01Z",
     "failure_count": 0,
     "last_status": "ok"
+  },
+  "https://dtcenter-projects.slack.com": {
+    "last_seen": "2026-12-17T22:37:46Z",
+    "last_checked": "2026-12-17T22:37:46Z",
+    "first_failure": "2026-12-17T22:37:46Z",
+    "failure_count": 1,
+    "last_status": "broken",
+    "last_code": 403,
+    "last_info": "403 Client Error: Forbidden for url: https://dtcenter-projects.slack.com/"
   },
   "https://dtcenter.org": {
     "last_seen": "2026-12-17T22:42:01Z",
@@ -1531,9 +1547,9 @@
     "last_status": "ok"
   },
   "https://github.com/dtcenter/METplus/issues/3445": {
-    "last_seen": "2026-12-17T22:18:52Z",
-    "last_checked": "2026-12-17T22:18:52Z",
-    "last_success": "2026-12-17T22:18:52Z",
+    "last_seen": "2026-12-17T22:37:46Z",
+    "last_checked": "2026-12-17T22:37:46Z",
+    "last_success": "2026-12-17T22:37:46Z",
     "failure_count": 0,
     "last_status": "ok"
   },
@@ -1601,9 +1617,9 @@
     "last_status": "ok"
   },
   "https://github.com/dtcenter/metplus-action-claude-code-review": {
-    "last_seen": "2026-12-17T22:18:52Z",
-    "last_checked": "2026-12-17T22:18:52Z",
-    "last_success": "2026-12-17T22:18:52Z",
+    "last_seen": "2026-12-17T22:37:46Z",
+    "last_checked": "2026-12-17T22:37:46Z",
+    "last_success": "2026-12-17T22:37:46Z",
     "failure_count": 0,
     "last_status": "ok"
   },
