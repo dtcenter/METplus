@@ -41,13 +41,8 @@ def test_set_logvars(metplus_config_files, config_overrides, expected_logfile):
 
 
 @pytest.mark.util
-def test_get_default_config_list():
-    test_data_dir = os.path.abspath(os.path.join(os.path.dirname(__file__),
-                                                 os.pardir,
-                                                 os.pardir,
-                                                 os.pardir,
-                                                 'data',
-                                                 'config_metplus'))
+def test_get_default_config_list(get_test_data_dir):
+    test_data_dir = get_test_data_dir('config_metplus')
     old_parm_base = os.path.join(test_data_dir, 'old')
     new_parm_base = os.path.join(test_data_dir, 'new')
     both_parm_base = os.path.join(test_data_dir, 'both')

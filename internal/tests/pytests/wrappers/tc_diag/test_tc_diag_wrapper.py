@@ -27,11 +27,6 @@ input_domain = 'parent'
 input_tech_id_list = 'GFSO'
 
 
-def get_data_dir(config):
-    return os.path.join(config.getdir('METPLUS_BASE'),
-                        'internal', 'tests', 'data', 'tc_pairs')
-
-
 def set_minimum_config_settings(config):
     # set config variables to prevent command from running and bypass check
     # if input files actually exist
@@ -233,13 +228,13 @@ def test_tc_diag_missing_inputs(metplus_config, get_test_data_dir, run_all_and_c
     ]
 )
 @pytest.mark.wrapper
-def test_tc_diag_run(metplus_config, config_overrides,
+def test_tc_diag_run(metplus_config, get_test_data_dir, config_overrides,
                      env_var_values, compare_command_and_env_vars):
     config = metplus_config
 
     set_minimum_config_settings(config)
 
-    test_data_dir = get_data_dir(config)
+    test_data_dir = get_test_data_dir('tc_pairs')
     deck_dir = os.path.join(test_data_dir, 'bdeck')
 
     config.set('config', 'TC_DIAG_DECK_INPUT_DIR', deck_dir)
@@ -295,10 +290,10 @@ def test_get_config_file(metplus_config):
 
 
 @pytest.mark.wrapper
-def test_tc_diag_two_inputs(metplus_config):
+def test_tc_diag_two_inputs(metplus_config, get_test_data_dir):
     config = metplus_config
     set_minimum_config_settings(config)
-    deck_dir = os.path.join(get_data_dir(config), 'bdeck')
+    deck_dir = os.path.join(get_test_data_dir('tc_pairs'), 'bdeck')
     config.set('config', 'TC_DIAG_DECK_INPUT_DIR', deck_dir)
     config.set('config', 'TC_DIAG_INPUT2_TEMPLATE', 'nest.subset.f*')
     config.set('config', 'TC_DIAG_INPUT2_DOMAIN', 'nest')

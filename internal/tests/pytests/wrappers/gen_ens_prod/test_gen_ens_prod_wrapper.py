@@ -45,11 +45,7 @@ def set_minimum_config_settings(config, set_ctrl=True):
     config.set('config', 'ENS_VAR1_LEVELS', ens_level)
 
 
-def handle_input_dir(config):
-    test_data_dir = os.path.join(config.getdir('METPLUS_BASE'),
-                                 'internal', 'tests',
-                                 'data')
-    input_dir = os.path.join(test_data_dir, 'ens')
+def handle_input_dir(config, input_dir):
     config.set('config', 'GEN_ENS_PROD_INPUT_DIR', input_dir)
     config.set('config', 'GEN_ENS_PROD_CTRL_INPUT_DIR', input_dir)
     return input_dir
@@ -557,7 +553,7 @@ def test_gen_ens_prod_missing_inputs(metplus_config, get_test_data_dir, run_all_
     ]
 )
 @pytest.mark.wrapper
-def test_gen_ens_prod_single_field(metplus_config, config_overrides,
+def test_gen_ens_prod_single_field(metplus_config, get_test_data_dir, config_overrides,
                                    env_var_values, compare_command_and_env_vars):
 
     config = metplus_config
@@ -568,7 +564,7 @@ def test_gen_ens_prod_single_field(metplus_config, config_overrides,
     for key, value in config_overrides.items():
         config.set('config', key, value)
 
-    input_dir = handle_input_dir(config)
+    input_dir = handle_input_dir(config, get_test_data_dir('ens'))
 
     wrapper = GenEnsProdWrapper(config)
     assert wrapper.is_ok
@@ -643,12 +639,12 @@ def test_get_config_file(metplus_config, use_default_config_file):
     ]
 )
 @pytest.mark.wrapper
-def test_gen_ens_prod_fill_missing(metplus_config, config_overrides,
+def test_gen_ens_prod_fill_missing(metplus_config, get_test_data_dir, config_overrides,
                                    expected_num_files):
     config = metplus_config
 
     set_minimum_config_settings(config)
-    handle_input_dir(config)
+    handle_input_dir(config, get_test_data_dir('ens'))
 
     # change some config values for this test
     config.set('config', 'INIT_END', run_times[0])

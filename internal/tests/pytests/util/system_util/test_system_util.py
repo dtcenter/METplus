@@ -22,13 +22,9 @@ import metplus.util.system_util as su
     ]
 )
 @pytest.mark.util
-def test_get_storm_ids(metplus_config, filename, expected_result):
+def test_get_storm_ids(metplus_config, get_test_data_dir, filename, expected_result):
     config = metplus_config
-    filepath = os.path.join(config.getdir('METPLUS_BASE'),
-                            'internal', 'tests',
-                            'data',
-                            'stat_data',
-                            filename)
+    filepath = os.path.join(get_test_data_dir('stat_data'), filename)
 
     assert su.get_storms(filepath, id_only=True) == expected_result
 
@@ -50,14 +46,10 @@ def test_get_storm_ids(metplus_config, filename, expected_result):
     ]
 )
 @pytest.mark.util
-def test_get_storms(metplus_config, filename, expected_result):
+def test_get_storms(metplus_config, get_test_data_dir, filename, expected_result):
     storm_id_index = 4
     config = metplus_config
-    filepath = os.path.join(config.getdir('METPLUS_BASE'),
-                            'internal', 'tests',
-                            'data',
-                            'stat_data',
-                            filename)
+    filepath = os.path.join(get_test_data_dir('stat_data'), filename)
 
     storm_dict = su.get_storms(filepath)
     print(storm_dict)
@@ -73,7 +65,7 @@ def test_get_storms(metplus_config, filename, expected_result):
 
 
 @pytest.mark.util
-def test_get_storms_mtd(metplus_config):
+def test_get_storms_mtd(metplus_config, get_test_data_dir):
     index = 23
     expected_result = [
         'header',
@@ -82,11 +74,7 @@ def test_get_storms_mtd(metplus_config):
     ]
     sort_column = 'OBJECT_CAT'
     config = metplus_config
-    filepath = os.path.join(config.getdir('METPLUS_BASE'),
-                            'internal', 'tests',
-                            'data',
-                            'mtd',
-                            'fake_mtd_2d.txt')
+    filepath = os.path.join(get_test_data_dir('mtd'), 'fake_mtd_2d.txt')
 
     storm_dict = su.get_storms(filepath, sort_column=sort_column)
     print(storm_dict)
@@ -103,21 +91,21 @@ def test_get_storms_mtd(metplus_config):
 
 @pytest.mark.parametrize(
     'filename, ext', [
-        ('internal/tests/data/zip/testfile.txt', '.gz'),
-        ('internal/tests/data/zip/testfile2.txt', '.bz2'),
-        ('internal/tests/data/zip/testfile3.txt', '.zip'),
-        ('internal/tests/data/zip/testfile4.txt', ''),
+        ('zip/testfile.txt', '.gz'),
+        ('zip/testfile2.txt', '.bz2'),
+        ('zip/testfile3.txt', '.zip'),
+        ('zip/testfile4.txt', ''),
     ]
 )
 @pytest.mark.util
-def test_preprocess_file_stage(metplus_config, filename, ext):
+def test_preprocess_file_stage(metplus_config, get_test_data_dir, filename, ext):
     conf = metplus_config
-    metplus_base = conf.getdir('METPLUS_BASE')
+    test_data_dir = get_test_data_dir()
     stage_dir = conf.getdir('STAGING_DIR',
                             os.path.join(conf.getdir('OUTPUT_BASE'), 'stage'))
-    filepath = os.path.join(metplus_base, filename+ext)
+    filepath = os.path.join(test_data_dir, filename+ext)
     if ext:
-        expected_path = stage_dir + os.path.join(metplus_base, filename)
+        expected_path = stage_dir + os.path.join(test_data_dir, filename)
         if os.path.exists(expected_path):
             os.remove(expected_path)
     else:

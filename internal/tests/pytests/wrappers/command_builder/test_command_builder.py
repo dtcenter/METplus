@@ -11,11 +11,6 @@ from metplus.util import ti_calculate, add_field_info_to_time_info
 
 TEST_OBS_INPUT_TEMPLATE = '{valid?fmt=%Y%m%d}/{valid?fmt=%Y%m%d}_{valid?fmt=%H%M}'
 
-def get_data_dir(config):
-    return os.path.join(config.getdir('METPLUS_BASE'),
-                        'internal', 'tests', 'data', 'obs')
-
-
 @pytest.mark.parametrize(
     'data_type,allow_multiple', [
         ("FCST_", False),
@@ -29,7 +24,7 @@ def get_data_dir(config):
     ]
 )
 @pytest.mark.wrapper
-def test_find_data_no_dated(metplus_config, data_type, allow_multiple):
+def test_find_data_no_dated(metplus_config, get_test_data_dir, data_type, allow_multiple):
     config = metplus_config
 
     pcw = CommandBuilder(config)
@@ -43,7 +38,7 @@ def test_find_data_no_dated(metplus_config, data_type, allow_multiple):
     
     pcw.c_dict[f'{data_type}FILE_WINDOW_BEGIN'] = -3600
     pcw.c_dict[f'{data_type}FILE_WINDOW_END'] = 3600
-    pcw.c_dict[f'{data_type}INPUT_DIR'] = get_data_dir(pcw.config)
+    pcw.c_dict[f'{data_type}INPUT_DIR'] = get_test_data_dir('obs')
     pcw.c_dict[f'{data_type}INPUT_TEMPLATE'] = "{valid?fmt=%Y%m%d}_{valid?fmt=%H%M}"
     pcw.c_dict['ALLOW_MULTIPLE_FILES'] = allow_multiple
     add_field_info_to_time_info(time_info, var_info)
@@ -138,7 +133,7 @@ def test_find_data_file_list_one_input(metplus_config, tmp_path):
     assert pcw.errors == 0
 
 @pytest.mark.wrapper
-def test_find_obs_no_dated(metplus_config):
+def test_find_obs_no_dated(metplus_config, get_test_data_dir):
     config = metplus_config
 
     pcw = CommandBuilder(config)
@@ -151,7 +146,7 @@ def test_find_obs_no_dated(metplus_config):
 
     pcw.c_dict['OBS_FILE_WINDOW_BEGIN'] = -3600
     pcw.c_dict['OBS_FILE_WINDOW_END'] = 3600
-    pcw.c_dict['OBS_INPUT_DIR'] = get_data_dir(pcw.config)
+    pcw.c_dict['OBS_INPUT_DIR'] = get_test_data_dir('obs')
     pcw.c_dict['OBS_INPUT_TEMPLATE'] = "{valid?fmt=%Y%m%d}_{valid?fmt=%H%M}"
     add_field_info_to_time_info(time_info, var_info)
     obs_file = pcw.find_obs(time_info)
@@ -159,7 +154,7 @@ def test_find_obs_no_dated(metplus_config):
 
 
 @pytest.mark.wrapper
-def test_find_obs_dated(metplus_config):
+def test_find_obs_dated(metplus_config, get_test_data_dir):
     config = metplus_config
     
     pcw = CommandBuilder(config)
@@ -172,7 +167,7 @@ def test_find_obs_dated(metplus_config):
 
     pcw.c_dict['OBS_FILE_WINDOW_BEGIN'] = -3600
     pcw.c_dict['OBS_FILE_WINDOW_END'] = 3600
-    pcw.c_dict['OBS_INPUT_DIR'] = get_data_dir(pcw.config)
+    pcw.c_dict['OBS_INPUT_DIR'] = get_test_data_dir('obs')
     pcw.c_dict['OBS_INPUT_TEMPLATE'] = TEST_OBS_INPUT_TEMPLATE
     add_field_info_to_time_info(time_info, var_info)
     obs_file = pcw.find_obs(time_info)
@@ -190,7 +185,7 @@ def test_find_obs_dated(metplus_config):
         ]
 )
 @pytest.mark.wrapper
-def test_find_obs_offset(metplus_config, offsets, expected_file, offset_seconds):
+def test_find_obs_offset(metplus_config, get_test_data_dir, offsets, expected_file, offset_seconds):
     config = metplus_config
 
     pcw = CommandBuilder(config)
@@ -202,7 +197,7 @@ def test_find_obs_offset(metplus_config, offsets, expected_file, offset_seconds)
     time_info = ti_calculate(task_info)
 
     pcw.c_dict['OFFSETS'] = offsets
-    pcw.c_dict['OBS_INPUT_DIR'] = get_data_dir(pcw.config)
+    pcw.c_dict['OBS_INPUT_DIR'] = get_test_data_dir('obs')
     pcw.c_dict['OBS_INPUT_TEMPLATE'] = "{da_init?fmt=%H}z.prepbufr.tm{offset?fmt=%2H}.{da_init?fmt=%Y%m%d}"
     add_field_info_to_time_info(time_info, var_info)
     obs_file, time_info = pcw.find_obs_offset(time_info)
@@ -218,7 +213,7 @@ def test_find_obs_offset(metplus_config, offsets, expected_file, offset_seconds)
 
 
 @pytest.mark.wrapper
-def test_find_obs_dated_previous_day(metplus_config):
+def test_find_obs_dated_previous_day(metplus_config, get_test_data_dir):
     config = metplus_config
     
     pcw = CommandBuilder(config)
@@ -229,7 +224,7 @@ def test_find_obs_dated_previous_day(metplus_config):
     task_info['lead'] = 0
     time_info = ti_calculate(task_info)
 
-    pcw.c_dict['OBS_INPUT_DIR'] = get_data_dir(pcw.config)
+    pcw.c_dict['OBS_INPUT_DIR'] = get_test_data_dir('obs')
     pcw.c_dict['OBS_INPUT_TEMPLATE'] = TEST_OBS_INPUT_TEMPLATE
     pcw.c_dict['OBS_FILE_WINDOW_BEGIN'] = -3600
     pcw.c_dict['OBS_FILE_WINDOW_END'] = 0
@@ -239,7 +234,7 @@ def test_find_obs_dated_previous_day(metplus_config):
 
 
 @pytest.mark.wrapper
-def test_find_obs_dated_next_day(metplus_config):
+def test_find_obs_dated_next_day(metplus_config, get_test_data_dir):
     config = metplus_config
     
     pcw = CommandBuilder(config)
@@ -251,7 +246,7 @@ def test_find_obs_dated_next_day(metplus_config):
     task_info['lead'] = 0
     time_info = ti_calculate(task_info)
 
-    pcw.c_dict['OBS_INPUT_DIR'] = get_data_dir(pcw.config)
+    pcw.c_dict['OBS_INPUT_DIR'] = get_test_data_dir('obs')
     pcw.c_dict['OBS_INPUT_TEMPLATE'] = TEST_OBS_INPUT_TEMPLATE
     pcw.c_dict['OBS_FILE_WINDOW_BEGIN'] = 0
     pcw.c_dict['OBS_FILE_WINDOW_END'] = 3600
