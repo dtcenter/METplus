@@ -3,7 +3,9 @@ METplus Development Release
 
 .. |projectRepo| replace:: METplus
 
-Create a new vX.Y.Z-betaN or vX.Y.Z-rcN development release from the develop branch while working toward an official vX.Y.Z release.
+Create a new vX.Y.Z-betaN or vX.Y.Z-rcN development release while working
+toward an official vX.Y.Z release. Beta and rc1 releases are created from the
+develop branch, and rc2+ releases are created from the main_vX.Y branch.
 
 .. include:: release_steps/open_release_issue.rst
 .. include:: release_steps/clone_project_repository.rst
