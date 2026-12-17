@@ -153,7 +153,7 @@ in the
            see the loading instructions on the 6.1 Existing Builds page:
            https://metplus.readthedocs.io/en/main_v6.1/Users_Guide/existing_builds.html
 
-        * **MET vX.Y.Z / METplus vX.Y.Z / METplus Analysis Tools vX.Y.Z** (**Unavailable**)
+        * **MET v13.1.0 / METplus v13.1.0 / METplus Analysis Tools v13.1.0** (**Unavailable**)
 
      .. dropdown:: URSA - Coming Soon!
 

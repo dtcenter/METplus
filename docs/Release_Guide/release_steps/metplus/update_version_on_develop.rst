@@ -44,7 +44,9 @@ Update the development version information.
       * Use X.Y.Z, with no suffix, under the NCAR/RAL Common Installation,
         because it is only updated after official releases.
 
-      * Use X.Y.Z in the WCOSS2 version line, and keep its note and
+      * For WCOSS2, use the next release version instead of a placeholder
+        (e.g., MET v13.1.0 / METplus v13.1.0 / METplus Analysis Tools
+        v13.1.0), and keep its "Last Updated:" date, note, and
         "(Unavailable)".
 
       * Use X.Y in the sample data names and paths

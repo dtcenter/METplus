@@ -1092,7 +1092,9 @@ Update the Existing Builds section in the
 in the **docs/Users_Guide/existing_builds.rst** file for the appropriate branch
 with any information that needs to be updated, including the *Last Updated:*
 date. If the machine's dropdown menu label ends with "- Coming Soon!", remove
-that text. For example:
+that text. If it is the first machine filled in under its group (NCAR
+machines, NOAA machines, or Community machines), also remove "- Coming Soon!"
+from the group's dropdown menu label. For example:
 
   * If installing a betaN release, update in the *develop* branch.
   * If installing an rcN, official, or bugfix release, update in the
