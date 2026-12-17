@@ -19,3 +19,17 @@ Update existing build information on DockerHub.
       "- Coming Soon!" in the dropdown menu label.
 
   * Commit changes and push to GitHub.
+
+  .. note::
+
+    Each branch's Existing Builds page describes the release that branch is
+    building toward. After the main_vX.Y branch is created for an rc1
+    release, the develop branch holds the information for the next release.
+
+    * Changes to version numbers and "Last Updated:" dates for the X.Y
+      release (rc2 and later, official, and bugfix releases) go to the
+      main_vX.Y branch only.
+
+    * All other changes, such as paths, compilers, module commands, machines,
+      wording, and links, go to both the develop branch and the main_vX.Y
+      branch.
