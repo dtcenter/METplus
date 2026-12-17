@@ -17,6 +17,22 @@ Update Version Number for Release
   * Commit changes and push to GitHub.
 
 
-.. dropdown:: If creating an rcN release
+.. dropdown:: If creating an rc1 release
 
-  Continue to the next instruction.
+  Continue to the next instruction. The version number for an rc1 release is
+  updated on the main_vX.Y-ref branch in the
+  **Create Release Reference Branch** step.
+
+
+.. dropdown:: If creating an rc2+ release
+
+  Update the release candidate number:
+
+  * The release feature branch was created from the main_vX.Y branch, so the
+    version in metplus/VERSION is that of the previous release candidate,
+    like X.Y.Z-rc1, with no -dev suffix.
+
+  * Increase the release candidate number so that it matches the release you
+    are creating, i.e., change 13.0.0-rc1 to 13.0.0-rc2.
+
+  * Commit changes and push to GitHub.

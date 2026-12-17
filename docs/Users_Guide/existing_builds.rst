@@ -23,24 +23,24 @@ is needed on a machine not listed here, please follow the
 in the 
 `MET User’s Guide <https://metplus.readthedocs.io/projects/met/en/latest/>`_.
 
-.. dropdown:: NCAR machines 
+.. dropdown:: NCAR machines - Coming Soon!
 
-    .. dropdown:: CASPER 
+    .. dropdown:: CASPER - Coming Soon!
 
        | **NCAR MACHINE CASPER** (see 
           `Casper Information <https://ncar-hpc-docs.readthedocs.io/en/latest/compute-systems/casper/>`_)
-       | *Last Updated: November 17, 2026*
+       | *Last Updated:*
        | *Compiler and version: Intel oneAPI 2025.2.1*
 
-       * METplus-13.0.0-rc1
+       * METplus-X.Y.Z-beta1
 
-          * METplus-13.0.0-rc1 Installation:
+          * METplus-X.Y.Z-beta1 Installation:
 
             * /glade/work/dtcrt/METplus/casper/components/METplus/installations
 
-       * METplus-13.0 Sample Data:
+       * METplus-X.Y Sample Data:
 
-          * /glade/work/dtcrt/METplus/data/components/METplus/METplus-13.0_sample_data
+          * /glade/work/dtcrt/METplus/data/components/METplus/METplus-X.Y_sample_data
 
        * Users should create a file like 
           /glade/work/dtcrt/METplus/casper/components/METplus/installations/casper.dtcrt.conf 
@@ -52,9 +52,9 @@ in the
 
             module load ncarenv/25.10
             module use /glade/work/dtcrt/METplus/casper/components/METplus/installations/modulefiles
-            module load metplus/13.0.0-rc1
+            module load metplus/X.Y.Z-beta1
 
-       * MET-13.0.0-rc1
+       * MET-X.Y.Z-beta1
 
          * MODULES:
 
@@ -62,9 +62,9 @@ in the
 
               module load ncarenv/25.10
               module use /glade/work/dtcrt/METplus/casper/components/MET/installations/modulefiles
-              module load met/13.0.0-rc1
+              module load met/X.Y.Z-beta1
 
-       * METdataio-13.0.0-rc1
+       * METdataio-X.Y.Z-beta1
 
          * MODULES:
 
@@ -72,9 +72,9 @@ in the
 
               module load ncarenv/25.10
               module use /glade/work/dtcrt/METplus/casper/components/METdataio/installations/modulefiles
-              module load metdataio/13.0.0-rc1
+              module load metdataio/X.Y.Z-beta1
               
-       * METcalcpy-13.0.0-rc1
+       * METcalcpy-X.Y.Z-beta1
       
          * MODULES:
 
@@ -82,9 +82,9 @@ in the
 
               module load ncarenv/25.10
               module use /glade/work/dtcrt/METplus/casper/components/METcalcpy/installations/modulefiles
-              module load metcalcpy/13.0.0-rc1
+              module load metcalcpy/X.Y.Z-beta1
 
-       * METplotpy-13.0.0-rc1
+       * METplotpy-X.Y.Z-beta1
 
          * MODULES:
 
@@ -92,7 +92,7 @@ in the
 
               module load ncarenv/25.10
               module use /glade/work/dtcrt/METplus/casper/components/METplotpy/installations/modulefiles
-              module load metplotpy/13.0.0-rc1
+              module load metplotpy/X.Y.Z-beta1
 
     .. dropdown:: DERECHO - Only if necessary - See warning below
 
@@ -114,37 +114,37 @@ in the
        | *Last Updated:*
        | *Compiler and version:*
 
-       * **METv13.0.0-beta2**
+       * **METvX.Y.Z**
 
          * MET BUILD: 
 
-       * **METplus-13.0.0-beta2**
+       * **METplus-X.Y.Z**
 
          * METplus INSTALLATION: Add text here
 
     .. dropdown:: NCAR/RAL Internal Development - Coming Soon!
 
        | **NCAR RAL MACHINES SENECA**
-       | **MET-13.0.0-beta2**
+       | **MET-X.Y.Z-beta1**
        | *Last Updated:*
        | *Compiler and version:*
 
          * MET BUILD: 
 
        | **NCAR RAL MACHINES MOHAWK**
-       | **METviewer-13.0.0-beta2**
+       | **METviewer-X.Y.Z-beta1**
        | *Last Updated:*
        | *Compiler and version:*
 
          * LOCATION: 
          * URL: 
 
-.. dropdown:: NOAA machines
+.. dropdown:: NOAA machines - Coming Soon!
 
      .. dropdown:: WCOSS2
 
         | **NOAA machines Dogwood and Cactus (WCOSS2 - Cray)**
-        | *Last updated: May 29, 2026*
+        | *Last Updated: May 29, 2026*
         | *Compiler and version: Intel classic 19.1.3.304*
 
         .. note::
@@ -155,21 +155,21 @@ in the
 
         * **MET v13.1.0 / METplus v13.1.0 / METplus Analysis Tools v13.1.0** (**Unavailable**)
 
-     .. dropdown:: URSA
+     .. dropdown:: URSA - Coming Soon!
 
         | **NOAA MACHINE URSA**
-        | *Last updated: November 17, 2026*
+        | *Last Updated:*
         | *Compiler and version: Intel oneAPI 2025.1.1*
 
-          * **METplus-13.0.0-rc1**
+          * **METplus-X.Y.Z-beta1**
 
-            * METplus-13.0.0-rc1 Installation
+            * METplus-X.Y.Z-beta1 Installation
 
-              * /contrib/METplus/METplus-13.0.0-rc1
+              * /contrib/METplus/METplus-X.Y.Z-beta1
 
-            * METplus-13.0 Sample Data
+            * METplus-X.Y Sample Data
 
-              * /scratch3/BMC/dtc/METplus/METplus-13.0_sample_data
+              * /scratch3/BMC/dtc/METplus/METplus-X.Y_sample_data
 
             * Users should create a file like
               /scratch3/BMC/dtc/METplus/ursa.role-metplus.conf
@@ -181,9 +181,9 @@ in the
 
                   module load intel-oneapi-compilers/2025.1.1
                   module use /contrib/METplus/modulefiles
-                  module load metplus/13.0.0-rc1
+                  module load metplus/X.Y.Z-beta1
 
-          * **MET-13.0.0-rc1**
+          * **MET-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -191,9 +191,9 @@ in the
 
                   module load intel-oneapi-compilers/2025.1.1
                   module use -a /contrib/met/modulefiles/
-                  module load met/13.0.0-rc1
+                  module load met/X.Y.Z-beta1
 
-          * **METcalcpy-13.0.0-rc1 / METplotpy-13.0.0-rc1**
+          * **METcalcpy-X.Y.Z-beta1 / METplotpy-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -201,11 +201,11 @@ in the
 
                   module load intel-oneapi-compilers/2025.1.1
                   module use /contrib/METcalcpy/modulefiles
-                  module load metcalcpy/13.0.0-rc1
+                  module load metcalcpy/X.Y.Z-beta1
                   module use /contrib/METplotpy/modulefiles
-                  module load metplotpy/13.0.0-rc1
+                  module load metplotpy/X.Y.Z-beta1
 
-          * **METdataio-13.0.0-rc1**
+          * **METdataio-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -213,24 +213,24 @@ in the
 
                   module load intel-oneapi-compilers/2025.1.1
                   module use /contrib/METdataio/modulefiles
-                  module load metdataio/13.0.0-rc1
+                  module load metdataio/X.Y.Z-beta1
 
 
      .. dropdown:: HERA - Coming Soon!
 
         | **NOAA MACHINE HERA**
-        | *Last updated:*
+        | *Last Updated:*
         | *Compiler and version:*
 
-          * **METplus-13.0.0-beta2**
+          * **METplus-X.Y.Z-beta1**
 
-            * METplus-13.0.0-beta2 Installation
+            * METplus-X.Y.Z-beta1 Installation
 
-              * /contrib/METplus/METplus-13.0.0-beta2
+              * /contrib/METplus/METplus-X.Y.Z-beta1
 
-            * METplus-13.0 Sample Data
+            * METplus-X.Y Sample Data
 
-              * /scratch3/BMC/dtc/METplus/METplus-13.0_sample_data
+              * /scratch3/BMC/dtc/METplus/METplus-X.Y_sample_data
 
             * Users should create a file like 
               /scratch3/BMC/dtc/METplus/hera.role-metplus.conf 
@@ -242,9 +242,9 @@ in the
 
                  module load intel/2022.1.2
                  module use /contrib/METplus/modulefiles
-                 module load metplus/13.0.0-beta2
+                 module load metplus/X.Y.Z-beta1
 
-          * **MET-13.0.0-beta2**
+          * **MET-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -252,9 +252,9 @@ in the
 
                   module load intel/2022.1.2
                   module use -a /contrib/met/modulefiles/
-                  module load met/13.0.0-beta2
+                  module load met/X.Y.Z-beta1
 
-          * **METcalcpy-13.0.0-beta2 / METplotpy-13.0.0-beta2**
+          * **METcalcpy-X.Y.Z-beta1 / METplotpy-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -262,11 +262,11 @@ in the
 
                   module load intel/2022.1.2
                   module use /contrib/METcalcpy/modulefiles
-                  module load metcalcpy/13.0.0-beta2
+                  module load metcalcpy/X.Y.Z-beta1
                   module use /contrib/METplotpy/modulefiles
-                  module load metplotpy/13.0.0-beta2
+                  module load metplotpy/X.Y.Z-beta1
 
-          * **METdataio-13.0.0-beta2**
+          * **METdataio-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -274,12 +274,12 @@ in the
 
                   module load intel/2022.1.2
                   module use /contrib/METdataio/modulefiles
-                  module load metdataio/13.0.0-beta2
+                  module load metdataio/X.Y.Z-beta1
 
-     .. dropdown:: HERCULES
+     .. dropdown:: HERCULES - Coming Soon!
 
         | **NOAA MACHINE HERCULES (MANAGED BY MSU)**
-        | *Last updated: May 19, 2026*
+        | *Last Updated:*
         | *Compiler and version: Intel oneAPI 2025.3.1*
         | **Before loading any of the modules below, it is necessary to load the following modules:**
 
@@ -289,61 +289,61 @@ in the
            module load intel-oneapi-compilers/2025.3.1
            module load contrib/0.1
 
-        * **METplus-13.0.0-beta2**
+        * **METplus-X.Y.Z-beta1**
 
-          * METplus-13.0.0-beta2 Installation
+          * METplus-X.Y.Z-beta1 Installation
 
-            * /apps/contrib/MET/METplus/METplus-13.0.0-beta2
+            * /apps/contrib/MET/METplus/METplus-X.Y.Z-beta1
 
-          * METplus-13.0 Sample Data
+          * METplus-X.Y Sample Data
 
-            * /work/noaa/ovp/jprestop/METplus/METplus-13.0_sample_data
+            * /work/noaa/ovp/jprestop/METplus/METplus-X.Y_sample_data
 
           * To use METplus run:
 
               .. code-block:: ini
 
-                 module load metplus/13.0.0-beta2
+                 module load metplus/X.Y.Z-beta1
 
           * Users should create a file like /work/noaa/ovp/METplus/hercules.role-ovp.conf to set a personalized INPUT_BASE and OUTPUT_BASE.
 
-        * **MET-13.0.0-beta2**
+        * **MET-X.Y.Z-beta1**
 
           * MODULES:
 
               .. code-block:: ini
 
-                module load met/13.0.0-beta2
+                module load met/X.Y.Z-beta1
 
-        * **METcalcpy-13.0.0-beta2 / METplotpy-13.0.0-beta2**
-
-          * MODULES:
-
-              .. code-block:: ini
-
-                module load metcalcpy/13.0.0-beta2
-                module load metplotpy/13.0.0-beta2
-
-        * **METdataio-13.0.0-beta2**
+        * **METcalcpy-X.Y.Z-beta1 / METplotpy-X.Y.Z-beta1**
 
           * MODULES:
 
               .. code-block:: ini
 
-                 module load metdataio/13.0.0-beta2
+                module load metcalcpy/X.Y.Z-beta1
+                module load metplotpy/X.Y.Z-beta1
+
+        * **METdataio-X.Y.Z-beta1**
+
+          * MODULES:
+
+              .. code-block:: ini
+
+                 module load metdataio/X.Y.Z-beta1
 
 
      .. dropdown:: ORION - Coming Soon!
 
         | **NOAA MACHINE ORION (MANAGED BY MSU)**
-        | *Last updated:*
+        | *Last Updated:*
             | *Compiler and version:*
 
-          * **METplus-13.0.0-beta2**
+          * **METplus-X.Y.Z-beta1**
 
-            * METplus-13.0 Sample Data
+            * METplus-X.Y Sample Data
 
-              * /work/noaa/ovp/jprestop/METplus/METplus-13.0_sample_data
+              * /work/noaa/ovp/jprestop/METplus/METplus-X.Y_sample_data
 
             * To use METplus run: Users should create a file like /work/noaa/ovp/user_name/METplus/orion.role-ovp.conf 
               to set a personalized INPUT_BASE and OUTPUT_BASE.
@@ -351,9 +351,9 @@ in the
               .. code-block:: ini
 
                  module load contrib
-                 module load metplus/13.0.0-beta2
+                 module load metplus/X.Y.Z-beta1
 
-          * **MET-13.0.0-beta2**
+          * **MET-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -361,9 +361,9 @@ in the
 
                  module load contrib
                  module load intel-oneapi-compilers/2022.2.1
-                 module load met/13.0.0-beta2
+                 module load met/X.Y.Z-beta1
 
-          * **METcalcpy-13.0.0-beta2 / METplotpy-13.0.0-beta2**
+          * **METcalcpy-X.Y.Z-beta1 / METplotpy-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -372,8 +372,8 @@ in the
                  module load contrib
                  module load intel-oneapi-compilers/2022.2.1
                  module use /apps/contrib/modulefiles
-                 module load metcalcpy/13.0.0-beta2
-                 module load metplotpy/13.0.0-beta2
+                 module load metcalcpy/X.Y.Z-beta1
+                 module load metplotpy/X.Y.Z-beta1
 
           * PIP INSTALL
 
@@ -386,7 +386,7 @@ in the
                  python -m pip install --user netcdf4
                  python -m pip install --user h5netcdf
 
-          * **METdataio-13.0.0-beta2**
+          * **METdataio-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -395,7 +395,7 @@ in the
                  module load contrib
                  module load intel-oneapi-compilers/2022.2.1
                  module use /apps/contrib/modulefiles
-                 module load metdataio/13.0.0-beta2
+                 module load metdataio/X.Y.Z-beta1
 
      .. dropdown:: GAEA - Coming Soon!
 
@@ -403,15 +403,15 @@ in the
         | *Last Updated:*
         | *Compiler and version:*
 
-          * **METplus-13.0.0-beta2**
+          * **METplus-X.Y.Z-beta1**
 
-            * METplus-13.0.0-beta2 Installation
+            * METplus-X.Y.Z-beta1 Installation
 
-              * /usw/met/METplus/METplus-13.0.0-beta2
+              * /usw/met/METplus/METplus-X.Y.Z-beta1
 
-            * METplus-13.0 Sample Data
+            * METplus-X.Y Sample Data
 
-              * /ncrc/proj/nggps_psd/METplus/sample_data/METplus-13.0_sample_data
+              * /ncrc/proj/nggps_psd/METplus/sample_data/METplus-X.Y_sample_data
 
             * To use METplus run: Users should create a file like 
               /ncrc/proj/nggps_psd/METplus/gaea.metplus.conf 
@@ -422,9 +422,9 @@ in the
                  module unload cray-libsci/24.07.0
                  module load intel/2023.2.0
                  module use /usw/met/METplus/modulefiles
-                 module load metplus/13.0.0-beta2
+                 module load metplus/X.Y.Z-beta1
 
-          * **MET-13.0.0-beta2**
+          * **MET-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -433,10 +433,10 @@ in the
                  module unload cray-libsci/24.07.0
                  module load intel/2023.2.0
                  module use -a /usw/met/modulefiles/
-                 module load met/13.0.0-beta2
+                 module load met/X.Y.Z-beta1
 
 
-          * **METcalcpy-13.0.0-beta2 / METplotpy-13.0.0-beta2**
+          * **METcalcpy-X.Y.Z-beta1 / METplotpy-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -445,11 +445,11 @@ in the
                  module unload cray-libsci/24.07.0
                  module load intel/2023.2.0
                  module use /usw/met/METcalcpy/modulefiles
-                 module load metcalcpy/13.0.0-beta2
+                 module load metcalcpy/X.Y.Z-beta1
                  module use /usw/met/METplotpy/modulefiles
-                 module load metplotpy/13.0.0-beta2
+                 module load metplotpy/X.Y.Z-beta1
 
-          * **METdataio-13.0.0-beta2**
+          * **METdataio-X.Y.Z-beta1**
 
             * MODULES:
 
@@ -458,7 +458,7 @@ in the
                  module unload cray-libsci/23.12.1.1
                  module load intel-oneapi/2022.0.2
                  module use /usw/met/METdataio/modulefiles
-                 module load metdataio/13.0.0-beta2
+                 module load metdataio/X.Y.Z-beta1
 
 .. dropdown:: Community machines - Coming Soon!
 
@@ -468,61 +468,61 @@ in the
         | *Last Updated:*
             | *Compiler and version:*
 
-          * **METplus-13.0.0-beta2**
+          * **METplus-X.Y.Z-beta1**
 
-            * METplus-13.0.0-beta2 Installation
+            * METplus-X.Y.Z-beta1 Installation
 
               * /work2/06612/tg859120/frontera/METplus
 
-            * METplus-13.0 Sample Data
+            * METplus-X.Y Sample Data
 
-              * /work2/06612/tg859120/frontera/METplus/sample_data/METplus-13.0_sample_data
+              * /work2/06612/tg859120/frontera/METplus/sample_data/METplus-X.Y_sample_data
 
             * To use METplus run:
 
               .. code-block:: ini
 
                 module use /work2/06612/tg859120/frontera/modulefiles
-                module load metplus/13.0.0-beta2
+                module load metplus/X.Y.Z-beta1
 
             * Users should create a file like /work2/06612/tg859120/frontera/METplus/frontera.metplus.conf
               to set a personalized INPUT_BASE and OUTPUT_BASE.
 
-         * **MET-13.0.0-beta2**
+         * **MET-X.Y.Z-beta1**
 
            * MODULES:
 
              .. code-block:: ini
 
                module use /work2/06612/tg859120/frontera/modulefiles
-               module load met/13.0.0-beta2
+               module load met/X.Y.Z-beta1
 
 
-.. dropdown:: DockerHub
+.. dropdown:: DockerHub - Coming Soon!
 
    | **MET**
-   | *Last Updated:* November 16, 2026
+   | *Last Updated:*
 
       .. code-block:: ini
 
-          docker pull dtcenter/met:13.0.0-rc1
+          docker pull dtcenter/met:X.Y.Z-beta1
 
      `dtcenter/met DockerHub <https://hub.docker.com/r/dtcenter/met>`_
 
    | **METplus**
-   | *Last Updated:* November 16, 2026
+   | *Last Updated:*
 
       .. code-block:: ini
 
-          docker pull dtcenter/metplus:13.0.0-rc1
+          docker pull dtcenter/metplus:X.Y.Z-beta1
 
      `dtcenter/metplus DockerHub <https://hub.docker.com/r/dtcenter/metplus>`_
 
    | **METplus Analysis**
-   | *Last Updated:* November 16, 2026
+   | *Last Updated:*
 
       .. code-block:: ini
 
-          docker pull dtcenter/metplus-analysis:13.0.0-rc1
+          docker pull dtcenter/metplus-analysis:X.Y.Z-beta1
 
      `dtcenter/metplus-analysis DockerHub <https://hub.docker.com/r/dtcenter/metplus-analysis>`_

@@ -1090,10 +1090,17 @@ Update the Existing Builds Section
 Update the Existing Builds section in the
 `METplus GitHub Repository <https://github.com/dtcenter/METplus>`_
 in the **docs/Users_Guide/existing_builds.rst** file for the appropriate branch
-with any information that needs to be updated, including the *Last updated:*
-date. For example:
+with any information that needs to be updated, including the *Last Updated:*
+date. If the machine's dropdown menu label ends with "- Coming Soon!", remove
+that text. If it is the first machine filled in under its group (NCAR
+machines, NOAA machines, or Community machines), also remove "- Coming Soon!"
+from the group's dropdown menu label. For example:
 
-  * If installing an official release, update in the *main_X.Y* branch.
   * If installing a betaN release, update in the *develop* branch.
-  * If installing a rcN release, update in both the *main_X.Y* branch AND the *develop* branch.
+  * If installing an rcN, official, or bugfix release, update in the
+    *main_vX.Y* branch only. The *develop* branch holds the information for
+    the next release after the *main_vX.Y* branch is created for rc1.
+  * If changing anything other than version numbers and the *Last Updated:*
+    date, such as paths, compilers, or module commands, make the same change
+    in both the *main_vX.Y* branch and the *develop* branch.
 
