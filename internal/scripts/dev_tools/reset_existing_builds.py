@@ -14,8 +14,9 @@ docs/Users_Guide/existing_builds.rst:
   Common Installation) and sample data names with METplus-X.Y.
 * Sets the WCOSS2 version line to the next release version.
 
-Paths, compilers, and module commands other than the component versions are
-not changed. The script stops without writing the file if the page does not
+The DERECHO and WCOSS2 sections are not changed, apart from the WCOSS2
+version line. Paths, compilers, and module commands other than the component
+versions are not changed. The script stops without writing the file if the page does not
 have the structure it expects, and it lists any lines that still contain the
 old version so they can be checked by hand.
 
@@ -188,8 +189,13 @@ def reset_lines(lines, next_version):
                 new_lines.append(new_line)
                 continue
 
-        if not skip_section:
-            line = LAST_UPDATED_RE.sub('*Last Updated:*', line)
+        # leave the DERECHO and WCOSS2 sections as they are, apart from the
+        # WCOSS2 version line above
+        if skip_section:
+            new_lines.append(line)
+            continue
+
+        line = LAST_UPDATED_RE.sub('*Last Updated:*', line)
 
         if current_label == COMMON_INSTALL_LABEL:
             placeholder = PLACEHOLDER

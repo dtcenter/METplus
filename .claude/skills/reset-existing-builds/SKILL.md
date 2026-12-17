@@ -45,10 +45,12 @@ python3 internal/scripts/dev_tools/reset_existing_builds.py <next version> --dry
   (a dropdown menu was renamed or the WCOSS2 version line changed). Stop and
   show the user the error. Do not edit the page by hand in its place unless
   the user asks; the script needs updating.
+- Exit status 1, from the dry run or the real run, is a warning, not a reason
+  to stop: the changes shown are still valid, but the listed lines still
+  contain the old version. Note them and carry on.
 - If the dry run looks right, run it again without `--dry-run`.
-- Exit status 1 means some lines still contain the old version. Show them to
-  the user and ask how each should change. Edit only those lines, and only as
-  the user says.
+- After the real run, show the user any lines it listed and ask how each
+  should change. Edit only those lines, and only as the user says.
 
 ### 3. Check the result
 
