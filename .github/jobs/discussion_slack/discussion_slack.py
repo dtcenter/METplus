@@ -151,9 +151,37 @@ def due_date(posted, assignments):
     return None
 
 
-def is_team(association):
-    """Return True if a GitHub author association is a team member."""
-    return (association or '').upper() in TEAM_ASSOCIATIONS
+def is_team(association, author=None):
+    """Return True if a post's author is on the METplus team.
+
+    The author association counts members of the dtcenter organization only
+    when their membership is public, or when the token reading it belongs
+    to a member. Memberships in dtcenter are private and the workflow's
+    token is not a member's, so team members are also recognized by login,
+    from the JSON list in the TEAM_LOGINS environment variable.
+
+    @param association GitHub author association of the post
+    @param author GitHub login of the post's author
+    """
+    if (association or '').upper() in TEAM_ASSOCIATIONS:
+        return True
+    return bool(author) and author.lower() in team_logins()
+
+
+def team_logins():
+    """Read the logins of team members from the environment."""
+    text = os.environ.get('TEAM_LOGINS', '').strip()
+    if not text:
+        return frozenset()
+    try:
+        logins = json.loads(text)
+    except json.JSONDecodeError:
+        LOGGER.warning('TEAM_LOGINS is not valid JSON and is ignored')
+        return frozenset()
+    if not isinstance(logins, list):
+        LOGGER.warning('TEAM_LOGINS is not a JSON list and is ignored')
+        return frozenset()
+    return frozenset(str(name).lower() for name in logins)
 
 
 def skip_category(category):
@@ -379,8 +407,10 @@ query($owner: String!, $name: String!) {
         %s
         comments(last: 50) {
           nodes {
-            createdAt authorAssociation
-            replies(last: 50) { nodes { createdAt authorAssociation } }
+            createdAt authorAssociation author { login }
+            replies(last: 50) {
+              nodes { createdAt authorAssociation author { login } }
+            }
           }
         }
       }
@@ -480,7 +510,8 @@ def waiting_on_team(discussion):
         return False
     if skip_category((discussion.get('category') or {}).get('name')):
         return False
-    return not is_team(latest_post(discussion).get('authorAssociation'))
+    post = latest_post(discussion)
+    return not is_team(post.get('authorAssociation'), login(post))
 
 
 # --------------------------------------------------------------------------
@@ -858,7 +889,7 @@ def write_discussion_file(context_dir, discussion, follow_up=None):
 
 def role(post):
     """Describe whether a post's author is on the METplus team."""
-    if is_team(post.get('authorAssociation')):
+    if is_team(post.get('authorAssociation'), login(post)):
         return 'METplus team member'
     return 'user'
 
@@ -986,7 +1017,7 @@ def prepare_comment(args, slack, discussion, payload):
         comment = {'html_url': post.get('url'), 'body': post.get('body'),
                    'author_association': post.get('authorAssociation'),
                    'user': post.get('author')}
-    if is_team(comment.get('author_association')):
+    if is_team(comment.get('author_association'), login(comment)):
         LOGGER.info('Skipping comment from team member %s', login(comment))
         return False
 
@@ -1259,7 +1290,7 @@ def export_past(args):
                               variables)['repository']['discussions']
         for discussion in page['nodes']:
             answer = discussion.get('answer') or {}
-            if not is_team(answer.get('authorAssociation')):
+            if not is_team(answer.get('authorAssociation'), login(answer)):
                 continue
             text = '\n'.join([
                 '# {}'.format(discussion['title']),

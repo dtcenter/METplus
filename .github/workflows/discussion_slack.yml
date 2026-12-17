@@ -80,15 +80,19 @@ jobs:
   notify:
     name: Post to Slack
     # Skip events that need no Slack message: discussions in categories that
-    # are not support requests, and comments from the METplus team.
+    # are not support requests, and comments from the METplus team. Team
+    # members are recognized by login too, since dtcenter memberships are
+    # private and so are not reported as MEMBER here.
     # TEMPORARY for dtcenter/METplus#3458: also run on this pull request,
     # as a dry run for discussion 3424. Revert before merging.
     if: |
       !contains(fromJSON('["Announcements", "Release Acceptance Testing", "Polls"]'),
                 github.event.discussion.category.name || '') &&
       (github.event_name != 'discussion_comment' ||
-       !contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
-                 github.event.comment.author_association))
+       (!contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'),
+                  github.event.comment.author_association) &&
+        !contains(fromJSON(vars.METPLUS_SUPPORT_TEAM_LOGINS || '[]'),
+                  github.event.comment.user.login)))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -156,6 +160,7 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL_ID: ${{ vars.METPLUS_SUPPORT_SLACK_CHANNEL_ID }}
           SLACK_MEMBER_IDS: ${{ vars.METPLUS_SUPPORT_SLACK_MEMBER_IDS }}
+          TEAM_LOGINS: ${{ vars.METPLUS_SUPPORT_TEAM_LOGINS }}
           METPLUS_SUPPORT_CALENDAR_ICS_URL: ${{ secrets.METPLUS_SUPPORT_CALENDAR_ICS_URL }}
         run: >-
           python "$SCRIPT" ${{ steps.action.outputs.options }}
@@ -169,6 +174,7 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL_ID: ${{ vars.METPLUS_SUPPORT_SLACK_CHANNEL_ID }}
           SLACK_MEMBER_IDS: ${{ vars.METPLUS_SUPPORT_SLACK_MEMBER_IDS }}
+          TEAM_LOGINS: ${{ vars.METPLUS_SUPPORT_TEAM_LOGINS }}
           METPLUS_SUPPORT_CALENDAR_ICS_URL: ${{ secrets.METPLUS_SUPPORT_CALENDAR_ICS_URL }}
           ACTION: ${{ steps.action.outputs.action }}
         run: >-
@@ -260,6 +266,7 @@ jobs:
         if: steps.prepare.outputs.draft == 'true' && steps.past.outputs.cache-hit != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          TEAM_LOGINS: ${{ vars.METPLUS_SUPPORT_TEAM_LOGINS }}
         run: python "$SCRIPT" --context-dir context export-past
 
       - name: Install Claude Code

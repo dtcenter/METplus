@@ -565,9 +565,11 @@ What it posts
   due. Claude's draft of the initial response follows in its thread.
 - **New comment from a user outside the team:** the comment, followed by
   Claude's draft of a response, in the discussion's thread. Comments from the
-  METplus team, meaning authors whose GitHub association with the repository
-  is **OWNER**, **MEMBER**, or **COLLABORATOR**, are not posted, since the
-  team already receives GitHub notifications for them.
+  METplus team are not posted, since the team already receives GitHub
+  notifications for them. A team member is an author whose GitHub
+  association with the repository is **OWNER**, **MEMBER**, or
+  **COLLABORATOR**, or whose login is in the
+  **METPLUS_SUPPORT_TEAM_LOGINS** variable described below.
 - **Discussion marked or unmarked as answered:** a note in the thread, and
   the opening message is marked as answered (or unmarked) so the status is
   visible from the channel.
@@ -696,6 +698,17 @@ The workflow uses these repository settings:
 - **METPLUS_SUPPORT_SLACK_MEMBER_IDS** (variable, optional): a JSON object
   mapping a calendar name to a Slack member ID, for names that do not match
   a Slack profile, e.g. :code:`{"Jane Doe": "U01234567"}`.
+- **METPLUS_SUPPORT_TEAM_LOGINS** (variable): a JSON list of the GitHub
+  logins of the members of the dtcenter organization, e.g.
+  :code:`["login1", "login2"]`. Memberships in dtcenter are private, and the
+  workflow's token cannot see private memberships, so GitHub reports most
+  team members as **CONTRIBUTOR** or **NONE** rather than **MEMBER**.
+  Without this list, their comments would be posted with a draft reply,
+  their replies would not stop reminders, and their answers would be left
+  out of the past discussions Claude reads. An organization member can
+  print the current list with
+  :code:`gh api orgs/dtcenter/members --paginate --jq '[.[].login]'`;
+  update the variable when people join or leave the organization.
 - **METPLUS_SUPPORT_CLAUDE_MODEL** (variable, optional): the Claude model to
   use, if not the Claude Code default.
 

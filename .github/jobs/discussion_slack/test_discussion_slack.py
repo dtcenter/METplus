@@ -299,6 +299,24 @@ def test_is_team(association, expected):
     assert ds.is_team(association) is expected
 
 
+def test_is_team_by_login(monkeypatch):
+    monkeypatch.setenv('TEAM_LOGINS', '["StaffOne", "staff2"]')
+    # dtcenter memberships are private, so team members are often reported
+    # as CONTRIBUTOR or NONE and are recognized by login instead
+    assert ds.is_team('CONTRIBUTOR', 'staffone') is True
+    assert ds.is_team('NONE', 'Staff2') is True
+    assert ds.is_team('NONE', 'someone') is False
+    assert ds.is_team('NONE', None) is False
+    assert ds.is_team('MEMBER', 'someone') is True
+
+
+@pytest.mark.parametrize('value', ['', 'not json', '{"a": 1}'])
+def test_team_logins_invalid_or_unset(monkeypatch, value):
+    monkeypatch.setenv('TEAM_LOGINS', value)
+    assert ds.team_logins() == frozenset()
+    assert ds.is_team('NONE', 'staffone') is False
+
+
 @pytest.mark.parametrize('category, expected', [
     ('Announcements', True), ('Release Acceptance Testing', True),
     ('Polls', True), ('Configuration', False), ('Incoming', False),
@@ -328,6 +346,16 @@ def test_waiting_on_team():
     assert ds.waiting_on_team(make_discussion([
         post('2026-12-08T00:00:00Z', 'MEMBER', replies={'nodes': [
             post('2026-12-08T06:00:00Z', 'NONE')]})]))
+
+
+def test_waiting_on_team_listed_login(monkeypatch):
+    monkeypatch.setenv('TEAM_LOGINS', '["staff"]')
+    reply = make_discussion([post('2026-12-08T00:00:00Z', 'CONTRIBUTOR',
+                                  author={'login': 'staff'},
+                                  replies={'nodes': []})])
+    assert not ds.waiting_on_team(reply)
+    monkeypatch.delenv('TEAM_LOGINS')
+    assert ds.waiting_on_team(reply)
 
 
 def test_reminder_for():
@@ -662,6 +690,19 @@ def test_prepare_skipped_category(tmp_path, calendar, outputs):
 def test_prepare_comment_from_team_is_skipped(tmp_path, calendar, outputs):
     payload = event_payload()
     payload['comment'] = {'author_association': 'MEMBER',
+                          'user': {'login': 'staff'}, 'body': 'x',
+                          'html_url': 'https://example.com/c1'}
+    slack = FakeSlack(thread={'ts': '5.5', 'text': 'opening'})
+    ds.prepare(make_args(tmp_path, 'comment', payload), slack)
+    assert slack.posts == []
+    assert 'draft=false' in outputs.read_text()
+
+
+def test_prepare_comment_from_listed_team_login_is_skipped(
+        tmp_path, calendar, outputs, monkeypatch):
+    monkeypatch.setenv('TEAM_LOGINS', '["staff"]')
+    payload = event_payload()
+    payload['comment'] = {'author_association': 'CONTRIBUTOR',
                           'user': {'login': 'staff'}, 'body': 'x',
                           'html_url': 'https://example.com/c1'}
     slack = FakeSlack(thread={'ts': '5.5', 'text': 'opening'})
@@ -1022,3 +1063,6 @@ def test_workflow_matches_script():
         assert '"{}"'.format(category) in workflow
     for association in ds.TEAM_ASSOCIATIONS:
         assert '"{}"'.format(association) in workflow
+    assert 'vars.METPLUS_SUPPORT_TEAM_LOGINS' in workflow
+    team_env = 'TEAM_LOGINS: ${{ vars.METPLUS_SUPPORT_TEAM_LOGINS }}'
+    assert workflow.count(team_env) == 3
