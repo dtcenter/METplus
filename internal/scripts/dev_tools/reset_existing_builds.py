@@ -16,12 +16,14 @@ docs/Users_Guide/existing_builds.rst:
 
 The DERECHO and WCOSS2 sections are not changed, apart from the WCOSS2
 version line. Paths, compilers, and module commands other than the component
-versions are not changed. The script stops without writing the file if the page does not
-have the structure it expects, and it lists any lines that still contain the
-old version so they can be checked by hand.
+versions are not changed. The script stops without writing the file if the
+page does not have the structure it expects, and it lists any lines that
+still contain the old version so they can be checked by hand.
+
+The script always edits the page in the repository that holds it.
 
 Usage:
-    reset_existing_builds.py <next version> [--file <path>] [--dry-run]
+    reset_existing_builds.py <next version> [--dry-run]
 
 Example:
     reset_existing_builds.py 13.1.0 --dry-run
@@ -56,8 +58,10 @@ BETA_PLACEHOLDER = 'X.Y.Z-beta1'
 
 # a component version such as 13.0.0, 13.0.0-rc2, or 13.0.0-beta2
 VERSION = r'\d+\.\d+\.\d+(?:-(?:beta|rc)\d+)?'
+# a version as a capture group, not followed by more of a version or a name
+VERSION_GROUP = r'(' + VERSION + r')(?![\w.-])'
 
-DROPDOWN_RE = re.compile(r'^(\s*\.\. dropdown::)\s*(.*?)\s*$')
+DROPDOWN_RE = re.compile(r'^([ \t]*\.\. dropdown::)(.*)$')
 # "Last Updated:" with the date inside the italics (*Last Updated: May 1, 2026*)
 # or after them (*Last Updated:* May 1, 2026)
 LAST_UPDATED_RE = re.compile(r'\*Last [Uu]pdated:(?:\*[^\n]*|[^*\n]*\*)')
@@ -65,19 +69,18 @@ LAST_UPDATED_RE = re.compile(r'\*Last [Uu]pdated:(?:\*[^\n]*|[^*\n]*\*)')
 # component names followed by a version, e.g. METplus-13.0.0-rc2
 COMPONENT_RE = re.compile(
     r'\b(METplus|METdataio|METcalcpy|METplotpy|METviewer|MET)-'
-    r'(' + VERSION + r')(?![\w.-])'
+    + VERSION_GROUP
 )
 # MET version written as METv13.0.0
-MET_V_RE = re.compile(r'\b(MET)v(' + VERSION + r')(?![\w.-])')
+MET_V_RE = re.compile(r'\b(MET)v' + VERSION_GROUP)
 # module load commands for the components, e.g. module load met/13.0.0-rc2
 MODULE_RE = re.compile(
     r'\b(module load (?:metplus|metdataio|metcalcpy|metplotpy|met))/'
-    r'(' + VERSION + r')(?![\w.-])'
+    + VERSION_GROUP
 )
 # DockerHub images, e.g. dtcenter/metplus:13.0.0-rc2
 DOCKER_RE = re.compile(
-    r'\b(dtcenter/(?:metplus-analysis|metplus|met)):(' + VERSION + r')'
-    r'(?![\w.-])'
+    r'\b(dtcenter/(?:metplus-analysis|metplus|met)):' + VERSION_GROUP
 )
 # sample data names, e.g. METplus-13.0_sample_data or METplus-13.0 Sample Data
 SAMPLE_DATA_RE = re.compile(r'\bMETplus-(\d+\.\d+)(?=_sample_data| Sample Data)')
@@ -94,7 +97,7 @@ def main():
     if not re.fullmatch(r'\d+\.\d+\.\d+', next_version):
         error(f'Next version must look like 13.1.0, not "{next_version}"')
 
-    path = os.path.realpath(args.file or default_path())
+    path = page_path()
     if not os.path.isfile(path):
         error(f'File not found: {path}')
 
@@ -135,18 +138,13 @@ def parse_args():
               'WCOSS2, e.g. 13.1.0')
     )
     parser.add_argument(
-        '--file',
-        help=('path to existing_builds.rst (default: '
-              f'{EXISTING_BUILDS_RST} in this repository)')
-    )
-    parser.add_argument(
         '--dry-run', action='store_true',
         help='print the changes instead of writing the file'
     )
     return parser.parse_args()
 
 
-def default_path():
+def page_path():
     """Return the path to the page in the repository that holds this script."""
     repo_dir = os.path.abspath(os.path.join(os.path.dirname(__file__),
                                             os.pardir, os.pardir, os.pardir))
