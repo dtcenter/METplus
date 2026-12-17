@@ -33,3 +33,8 @@ Update existing build information on DockerHub.
     * All other changes, such as paths, compilers, module commands, machines,
       wording, and links, go to both the develop branch and the main_vX.Y
       branch.
+
+    * When a machine is filled in, remove "- Coming Soon!" from its dropdown
+      menu label. If it is the first machine filled in under its group (NCAR
+      machines, NOAA machines, or Community machines), also remove
+      "- Coming Soon!" from the group's dropdown menu label.
