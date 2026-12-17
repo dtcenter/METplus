@@ -81,8 +81,9 @@ jobs:
     name: Post to Slack
     # Skip events that need no Slack message: discussions in categories that
     # are not support requests, and comments from the METplus team.
+    # TEMPORARY for dtcenter/METplus#3458: also run on this pull request,
+    # as a dry run for discussion 3424. Revert before merging.
     if: |
-      github.event_name != 'pull_request' &&
       !contains(fromJSON('["Announcements", "Release Acceptance Testing", "Polls"]'),
                 github.event.discussion.category.name || '') &&
       (github.event_name != 'discussion_comment' ||
@@ -108,6 +109,7 @@ jobs:
             discussion_comment) action=comment ;;
             schedule)           action=remind ;;
             workflow_dispatch)  action="$INPUT_ACTION" ;;
+            pull_request)       action=created ;;  # TEMPORARY
             *) echo "Unexpected event $EVENT_NAME"; exit 1 ;;
           esac
           options=()
@@ -124,6 +126,10 @@ jobs:
           fi
           if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$action" = "remind" ] && [ "$INPUT_DRY_RUN" = "true" ]; then
             command_options+=(--any-time)
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ]; then  # TEMPORARY
+            options=(--dry-run)
+            command_options=(--discussion-number 3424)
           fi
           echo "action=$action" >> "$GITHUB_OUTPUT"
           echo "options=${options[*]}" >> "$GITHUB_OUTPUT"
