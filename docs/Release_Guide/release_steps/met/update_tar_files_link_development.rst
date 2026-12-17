@@ -14,7 +14,14 @@ Release candidates use the same tar file as the official release, while betaN re
      runas met_test
      cd /d2/www/dtcenter/dfiles/code/METplus/MET/installation
 
-  - Add a link for the upcoming MET release to the METbaseimage version upon which it depends.
+  - Confirm that the tar file for the METbaseimage version upon which the MET "X.Y" version depends exists.
+
+  .. parsed-literal::
+
+     # Replace "A.B" with the METbaseimage version
+     ls -l tar_files.met-base-vA.B.tgz
+
+  - Add a link for the upcoming MET release to that METbaseimage version.
 
   .. parsed-literal::
 
@@ -26,7 +33,16 @@ Release candidates use the same tar file as the official release, while betaN re
 
 .. dropdown:: If creating a betaN or rc2+ release
 
-  - For an rc2+ release, if the METbaseimage version upon which MET "X.Y" depends has changed since rc1,
-    repeat the rc1 instructions to update the **tar_files.met-vX.Y.tgz** link.
+  - For a betaN release, continue to the next instruction.
 
-  - Otherwise, continue to the next instruction.
+  - For an rc2+ release, check which METbaseimage version the **tar_files.met-vX.Y.tgz** link points to.
+
+  .. parsed-literal::
+
+     runas met_test
+     cd /d2/www/dtcenter/dfiles/code/METplus/MET/installation
+     ls -l tar_files.met-vX.Y.tgz
+
+  - If it no longer matches the METbaseimage version upon which the MET "X.Y" version depends,
+    rerun the **ln -sf** command from the *If creating an rc1 release* instructions above with the correct "A.B" version.
+    Otherwise, continue to the next instruction.

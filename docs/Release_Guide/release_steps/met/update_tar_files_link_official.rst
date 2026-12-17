@@ -13,9 +13,15 @@ Update the tar file links for each official release.
      runas met_test
      cd /d2/www/dtcenter/dfiles/code/METplus/MET/installation
 
-  - Confirm that the **tar_files.met-vX.Y.tgz** link created for the rc1 release
-    points to the METbaseimage version upon which the MET "X.Y" version depends.
-    If it is missing or out of date, create or update it.
+  - Check that the **tar_files.met-vX.Y.tgz** link created for the rc1 release exists
+    and points to the METbaseimage version upon which the MET "X.Y" version depends.
+
+  .. parsed-literal::
+
+     ls -l tar_files.met-vX.Y.tgz
+
+  - If the link is missing or points to the wrong version, create or update it.
+    Running **ln -sf** again with the correct version is safe.
 
   .. parsed-literal::
 
