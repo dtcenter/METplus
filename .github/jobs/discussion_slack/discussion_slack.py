@@ -11,8 +11,8 @@ Contributor's Guide for the design. Each subcommand handles one step:
   draft      Run Claude Code on the discussion written by prepare. This step
              is given no GitHub or Slack credentials.
   post-draft Post the draft written by draft in the discussion's Slack thread.
-  remind     Remind the support assignee about discussions that are waiting
-             on the team past their due date.
+  remind     Remind the support assignee about discussions that are still
+             waiting on the team at 5pm on or after their due date.
   export-past
              Write past discussions with an accepted answer from the team, for
              Claude to search.
@@ -26,7 +26,9 @@ import json
 import logging
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -78,6 +80,10 @@ ANSWERED_MARK = ':white_check_mark: *Answered* | '
 # time after the discussion is created if the runner queue is busy.
 THREAD_SEARCH_BEFORE = timedelta(minutes=5)
 THREAD_SEARCH_AFTER = timedelta(hours=12)
+
+# A discussion created before this workflow was in use gets its opening
+# message when its first event arrives, so recent history is searched too.
+THREAD_SEARCH_RECENT = timedelta(days=90)
 
 # How long to wait for the opening message of a discussion created moments
 # ago, before falling back to posting a new message.
@@ -347,11 +353,11 @@ query($owner: String!, $name: String!, $number: Int!) {
   repository(owner: $owner, name: $name) {
     discussion(number: $number) {
       %s
-      comments(first: 100) {
+      comments(last: 100) {
         nodes {
           url body createdAt isAnswer authorAssociation
           author { login }
-          replies(first: 100) {
+          replies(last: 100) {
             nodes {
               url body createdAt authorAssociation
               author { login }
@@ -577,7 +583,10 @@ class Slack:
         """Find the opening message for a discussion.
 
         Searches the channel near the discussion's creation time for a
-        message whose metadata carries the discussion number.
+        message whose metadata carries the discussion number, and then, if
+        it was not found there, the channel's recent history, where the
+        opening message of a discussion created before this workflow was in
+        use is posted.
 
         @returns the message dictionary, or None if it was not found
         """
@@ -585,12 +594,24 @@ class Slack:
             LOGGER.info('No Slack token, so the thread for #%s is not '
                         'looked up', number)
             return None
+        windows = [(created_at - THREAD_SEARCH_BEFORE,
+                    created_at + THREAD_SEARCH_AFTER)]
+        now = datetime.now(timezone.utc)
+        if now > created_at + THREAD_SEARCH_AFTER:
+            windows.append((max(created_at + THREAD_SEARCH_AFTER,
+                                now - THREAD_SEARCH_RECENT), now))
+        for oldest, latest in windows:
+            message = self._search_history(number, oldest, latest)
+            if message:
+                return message
+        return None
+
+    def _search_history(self, number, oldest, latest):
+        """Return the opening message for a discussion between two times."""
         params = {
             'channel': self.channel,
-            'oldest': '{:.6f}'.format(
-                (created_at - THREAD_SEARCH_BEFORE).timestamp()),
-            'latest': '{:.6f}'.format(
-                (created_at + THREAD_SEARCH_AFTER).timestamp()),
+            'oldest': '{:.6f}'.format(oldest.timestamp()),
+            'latest': '{:.6f}'.format(latest.timestamp()),
             'inclusive': 'true',
             'include_all_metadata': 'true',
             'limit': 200,
@@ -897,7 +918,8 @@ def find_or_fallback(slack, discussion):
                 discussion['number'])
     text = opening_text(discussion, '_This discussion was posted before it '
                                     'was tracked in this channel._')
-    return slack.post(text), None
+    return slack.post(
+        text, metadata=thread_metadata(discussion['number'])), None
 
 
 def prepare(args, slack):
@@ -1014,7 +1036,7 @@ def draft(args):
     so no GitHub or Slack token is within its reach.
     """
     context_dir = Path(args.context_dir).resolve()
-    exclude_past(context_dir, read_state(context_dir)['number'])
+    held = set_aside_past(context_dir, read_state(context_dir)['number'])
     prompt = PROMPT_FILE.read_text()
     # --restricted removes every tool that runs commands or code, ignores
     # settings files, and confines the file tools to the working directory,
@@ -1037,9 +1059,13 @@ def draft(args):
 
     LOGGER.info('Running Claude Code in %s', context_dir)
     started = time.monotonic()
-    result = subprocess.run(command, cwd=context_dir, env=env,
-                            stdin=subprocess.DEVNULL, capture_output=True,
-                            text=True, timeout=args.timeout)
+    try:
+        result = subprocess.run(command, cwd=context_dir, env=env,
+                                stdin=subprocess.DEVNULL,
+                                capture_output=True, text=True,
+                                timeout=args.timeout)
+    finally:
+        restore_past(context_dir, held)
     LOGGER.info('Claude Code finished in %.0fs with exit status %s',
                 time.monotonic() - started, result.returncode)
     if result.stderr:
@@ -1262,12 +1288,30 @@ def export_past(args):
     LOGGER.info('Wrote %d past discussions to %s', written, out_dir)
 
 
-def exclude_past(context_dir, number):
-    """Remove the discussion being answered from the past discussions."""
+def set_aside_past(context_dir, number):
+    """Move the discussion being answered out of the past discussions.
+
+    It is moved outside the context directory, where Claude cannot read it,
+    and restore_past puts it back, so the day's cache of past discussions,
+    saved when the job ends, still holds it.
+
+    @returns the path it was moved to, or None if it was not there
+    """
     path = Path(context_dir) / PAST_DIR_NAME / 'discussion_{}.md'.format(
         number)
-    if path.exists():
-        path.unlink()
+    if not path.exists():
+        return None
+    held = Path(tempfile.mkdtemp()) / path.name
+    shutil.move(str(path), str(held))
+    return held
+
+
+def restore_past(context_dir, held):
+    """Put back a past discussion moved aside by set_aside_past."""
+    if held:
+        target = Path(context_dir) / PAST_DIR_NAME / held.name
+        shutil.move(str(held), str(target))
+        held.parent.rmdir()
 
 
 # --------------------------------------------------------------------------

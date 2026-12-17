@@ -576,8 +576,9 @@ What it posts
 The thread for a discussion is found again by searching the channel near the
 time the discussion was created for the opening message, which carries the
 discussion number in its Slack message metadata. Nothing is stored between
-runs. For a discussion created before this workflow was in use, a new
-message is posted instead.
+runs. For a discussion created before this workflow was in use, the first
+event posts a new opening message with the same metadata, and later events
+find it by also searching the last 90 days of the channel.
 
 Support assignee
 ^^^^^^^^^^^^^^^^
@@ -641,8 +642,8 @@ Reminders
 A discussion is waiting on the team when it is open, not answered, and its
 most recent post is from a user outside the team. Each workday at 5pm
 Mountain Time, the workflow posts a reminder in the thread of each discussion
-that is waiting on the team past its due date, tagging the assignee for that
-due date. The due date is computed from the most recent post, so a follow-up
+that has reached its due date and is still waiting on the team, tagging the
+assignee for that due date. The due date is computed from the most recent post, so a follow-up
 question from the user starts a new due date. Reminders stop when a team
 member posts, or the discussion is answered or closed. Only discussions
 created in the last 90 days are considered.
@@ -775,8 +776,8 @@ also set. Post to the real channel with care, since the whole team sees it:
 - Set :code:`SLACK_MEMBER_IDS` to map every assignee name to your own Slack
   member ID, so that you are the only person tagged.
 - Run **prepare created**, then **draft** and **post-draft**, for the
-  discussion. The **answered** action finds the thread by the discussion's
-  creation time, so it does not find a thread posted for an old discussion.
+  discussion. The **answered** and **comment** actions then find the test
+  thread, since the last 90 days of the channel are searched.
 - Delete the test thread afterwards. The app can delete its own messages
   with :code:`chat.delete`.
 

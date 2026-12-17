@@ -28,8 +28,8 @@ Slack Notifications and Draft Responses
 ---------------------------------------
 
 The :ref:`cg-ci-discussion-slack` workflow posts each new discussion to the
-**#metplus-user-support** channel of the
-`DTCenter Slack workspace <https://dtcenter-projects.slack.com>`_. Everything
+**#metplus-user-support** channel of the DTCenter Slack workspace
+(dtcenter-projects.slack.com). Everything
 about a discussion stays in one Slack thread:
 
 * The opening message links to the discussion, tags the support assignee, and
@@ -56,8 +56,8 @@ about a discussion stays in one Slack thread:
   and the opening message is marked **Answered**.
 
 * At 5pm Mountain Time on each workday, a reminder is posted in the thread of
-  any discussion that is past its due date and still waiting on the team,
-  tagging the assignee for that date. Replying on GitHub, or marking an
+  any discussion that has reached its due date and is still waiting on the
+  team, tagging the assignee for that date. Replying on GitHub, or marking an
   answer, stops the reminders.
 
 The calendar determines who is tagged, so keep it current:

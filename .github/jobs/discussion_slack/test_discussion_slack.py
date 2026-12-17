@@ -470,6 +470,37 @@ def test_slack_find_thread_paginates(monkeypatch):
     assert not calls[0][2]
 
 
+def test_slack_find_thread_searches_recent_history(monkeypatch):
+    slack = ds.Slack('xoxb-test', 'C123')
+    calls = []
+
+    def fake_call(method, params, post=True):
+        calls.append(dict(params))
+        if len(calls) == 1:
+            return {'ok': True, 'has_more': False, 'messages': []}
+        return {'ok': True, 'has_more': False,
+                'messages': [{'ts': '9', 'metadata': ds.thread_metadata(5)}]}
+
+    monkeypatch.setattr(slack, 'call', fake_call)
+    created = datetime.now(timezone.utc) - timedelta(days=400)
+    assert slack.find_thread(5, created)['ts'] == '9'
+    # The creation-time window, then the last 90 days up to now
+    assert float(calls[0]['latest']) < float(calls[1]['oldest'])
+    now = datetime.now(timezone.utc).timestamp()
+    assert abs(float(calls[1]['oldest']) - (now - 90 * 86400)) < 60
+    assert abs(float(calls[1]['latest']) - now) < 60
+
+
+def test_slack_find_thread_recent_discussion_one_window(monkeypatch):
+    slack = ds.Slack('xoxb-test', 'C123')
+    calls = []
+    monkeypatch.setattr(slack, 'call', lambda method, params, post=True: (
+        calls.append(params) or {'ok': True, 'has_more': False,
+                                 'messages': []}))
+    assert slack.find_thread(5, datetime.now(timezone.utc)) is None
+    assert len(calls) == 1
+
+
 def test_slack_requires_credentials_unless_dry_run():
     with pytest.raises(RuntimeError):
         ds.Slack(None, None)
@@ -681,6 +712,9 @@ def test_prepare_comment_without_thread_falls_back(tmp_path, calendar,
     ds.prepare(make_args(tmp_path, 'comment', payload), slack)
     assert slack.posts[0]['thread_ts'] is None
     assert 'posted before it was tracked' in slack.posts[0]['text']
+    # The new opening message carries the thread metadata, so later events
+    # for this discussion find it instead of posting another one
+    assert slack.posts[0]['metadata'] == ds.thread_metadata(101)
     assert slack.posts[1]['thread_ts'] == '1000.000001'
 
 
@@ -757,6 +791,10 @@ def test_draft_runs_claude_without_other_credentials(tmp_path, monkeypatch):
     assert 'CLAUDE_CODE_OAUTH_TOKEN' in record['env']
     assert Path(record['cwd']) == context.resolve()
     assert record['past'] == ['discussion_7.md']
+    # The discussion is put back afterwards, so the day's cache keeps it
+    assert sorted(p.name for p in past.iterdir()) == [
+        'discussion_101.md', 'discussion_7.md']
+    assert (past / 'discussion_101.md').read_text() == 'itself'
     assert '--restricted' in record['argv']
     assert record['argv'][record['argv'].index('--tools') + 1] == (
         'Read,Grep,Glob')
