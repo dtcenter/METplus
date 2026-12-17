@@ -144,7 +144,7 @@ in the
      .. dropdown:: WCOSS2
 
         | **NOAA machines Dogwood and Cactus (WCOSS2 - Cray)**
-        | *Last updated: May 29, 2026*
+        | *Last Updated: May 29, 2026*
         | *Compiler and version: Intel classic 19.1.3.304*
 
         .. note::
@@ -158,7 +158,7 @@ in the
      .. dropdown:: URSA
 
         | **NOAA MACHINE URSA**
-        | *Last updated: December 14, 2026*
+        | *Last Updated: December 14, 2026*
         | *Compiler and version: Intel oneAPI 2025.1.1*
 
           * **METplus-13.0.0-rc2**
@@ -219,7 +219,7 @@ in the
      .. dropdown:: HERA - Coming Soon!
 
         | **NOAA MACHINE HERA**
-        | *Last updated:*
+        | *Last Updated:*
         | *Compiler and version:*
 
           * **METplus-13.0.0-beta2**
@@ -279,7 +279,7 @@ in the
      .. dropdown:: HERCULES
 
         | **NOAA MACHINE HERCULES (MANAGED BY MSU)**
-        | *Last updated: May 19, 2026*
+        | *Last Updated: May 19, 2026*
         | *Compiler and version: Intel oneAPI 2025.3.1*
         | **Before loading any of the modules below, it is necessary to load the following modules:**
 
@@ -336,7 +336,7 @@ in the
      .. dropdown:: ORION - Coming Soon!
 
         | **NOAA MACHINE ORION (MANAGED BY MSU)**
-        | *Last updated:*
+        | *Last Updated:*
             | *Compiler and version:*
 
           * **METplus-13.0.0-beta2**
@@ -501,7 +501,7 @@ in the
 .. dropdown:: DockerHub
 
    | **MET**
-   | *Last Updated:* December 11, 2026
+   | *Last Updated: December 11, 2026*
 
       .. code-block:: ini
 
@@ -510,7 +510,7 @@ in the
      `dtcenter/met DockerHub <https://hub.docker.com/r/dtcenter/met>`_
 
    | **METplus**
-   | *Last Updated:* December 11, 2026
+   | *Last Updated: December 11, 2026*
 
       .. code-block:: ini
 
@@ -519,7 +519,7 @@ in the
      `dtcenter/metplus DockerHub <https://hub.docker.com/r/dtcenter/metplus>`_
 
    | **METplus Analysis**
-   | *Last Updated:* December 11, 2026
+   | *Last Updated: December 11, 2026*
 
       .. code-block:: ini
 

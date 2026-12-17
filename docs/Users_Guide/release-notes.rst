@@ -199,6 +199,8 @@ METplus Version 13.0.0 Release Notes (2027-01-06)
        (`#3289 <https://github.com/dtcenter/METplus/issues/3289>`_)
      * Enhance the documentation by correcting broken links and typos
        (`#3326 <https://github.com/dtcenter/METplus/issues/3326>`_)
+     * Update the Release Guide to keep each branch's Existing Builds page for its own release
+       (`#3485 <https://github.com/dtcenter/METplus/issues/3485>`_)
 
   .. dropdown:: Build, repository, and test
 
