@@ -588,14 +588,16 @@ Google Calendar, where each workday has one all-day event titled
 single occurrences, such as those made for travel, are applied.
 
 When someone covers another person's day, the title can say so, as in
-**METplus Support: Julie for Tina Kalb** or
-**METplus Support: John HG (covering for John Opatz)**. The text from an
-opening parenthesis or the word *for*, *sub*, *covering*, or *swap* onward
-is ignored. A shortened name, such as *Julie*, *Julie P.*, or *John HG*, is
-expanded when it matches exactly one full name used in another
-**METplus Support:** event, by first name and then by the start or the
-initials of the rest of the name. A name that matches more than one person,
-such as a bare *John*, is left as written and is not tagged in Slack.
+**METplus Support: <Name1> for <Name2>** or
+**METplus Support: <Name1> (covering for <Name2>)**, where <Name1> is the
+person covering. The text from an opening parenthesis or the word *for*,
+*sub*, *covering*, or *swap* onward is ignored. A shortened name is expanded
+when it matches exactly one full name used in another **METplus Support:**
+event, by first name and then by the start or the initials of the rest of
+the name: *First* or *First L.* gives *First Last*, and *First MO* gives
+*First Middle Other*. A name that matches more than one person, such as a
+first name shared by two people, is left as written and is not tagged in
+Slack.
 
 The ten UCAR holidays have no assignment, even when the calendar has a
 support event on that day: New Year's Day, Martin Luther King Day,

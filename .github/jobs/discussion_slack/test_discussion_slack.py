@@ -114,7 +114,7 @@ DTSTART;VALUE=DATE:20261202
 DTEND;VALUE=DATE:20261203
 RRULE:FREQ=WEEKLY;BYDAY=WE
 EXDATE;VALUE=DATE:20261216
-SUMMARY:METplus Support: Tracy Hertneky
+SUMMARY:METplus Support: First4 Last4
 END:VEVENT
 BEGIN:VEVENT
 UID:wed-series@test
@@ -129,7 +129,7 @@ RECURRENCE-ID;VALUE=DATE:20261223
 DTSTART;VALUE=DATE:20261223
 DTEND;VALUE=DATE:20261224
 STATUS:CANCELLED
-SUMMARY:METplus Support: Tracy Hertneky
+SUMMARY:METplus Support: First4 Last4
 END:VEVENT
 BEGIN:VEVENT
 UID:thu-series@test
@@ -164,14 +164,14 @@ def test_parse_assignments_recurring_with_changes():
     assignments = ds.parse_assignments(
         ICS.replace('\n', '\r\n').encode(), date(2026, 12, 1),
         date(2026, 12, 31))
-    assert assignments[date(2026, 12, 2)] == ['Tracy Hertneky']
+    assert assignments[date(2026, 12, 2)] == ['First4 Last4']
     # Occurrence edited to another person
     assert assignments[date(2026, 12, 9)] == ['Someone Else']
     # Occurrence deleted with EXDATE
     assert date(2026, 12, 16) not in assignments
     # Occurrence cancelled with RECURRENCE-ID
     assert date(2026, 12, 23) not in assignments
-    assert assignments[date(2026, 12, 30)] == ['Tracy Hertneky']
+    assert assignments[date(2026, 12, 30)] == ['First4 Last4']
     # Weekly series, with a duplicate single event on the same day ignored
     assert assignments[date(2026, 12, 17)] == ['Thursday Person']
     assert assignments[date(2026, 12, 24)] == ['Thursday Person']
@@ -204,30 +204,30 @@ def test_ucar_holidays():
         date(2027, 1, 1)}
 
 
-FULL_NAMES = {'Tina Kalb', 'Tracy Hertneky', 'Julie Prestopnik',
-              'John Opatz', 'John Halley Gotway', 'George McCabe'}
+FULL_NAMES = {'First1 Last1', 'First4 Last4', 'First2 Last2',
+              'Shared Last', 'Shared Middle Other', 'First3 Last3'}
 
 
-# Titles as written on the METplus team calendar
+# Titles in the forms used on the METplus team calendar, with placeholder names
 @pytest.mark.parametrize('text, name', [
-    ('Tina Kalb', 'Tina Kalb'),
-    ('Julie for Tina Kalb', 'Julie Prestopnik'),
-    ('Julie P. for Tina Kalb', 'Julie Prestopnik'),
-    ('Julie P (swap with Tina)', 'Julie Prestopnik'),
-    ('Tina sub for Julie', 'Tina Kalb'),
-    ('Tina K (covering for John Opatz)', 'Tina Kalb'),
-    ('John HG (for Tina Kalb)', 'John Halley Gotway'),
-    ('John HG for Julie P.', 'John Halley Gotway'),
-    ('John Halley Gotway (sub for George McCabe)', 'John Halley Gotway'),
-    ('John O. (covering for Julie Prestopnik)', 'John Opatz'),
-    ('John O', 'John Opatz'),
-    ('George sub for Julie', 'George McCabe'),
-    ('Julie Prestopnik for John HG', 'Julie Prestopnik'),
+    ('First1 Last1', 'First1 Last1'),
+    ('First2 for First1 Last1', 'First2 Last2'),
+    ('First2 L. for First1 Last1', 'First2 Last2'),
+    ('First2 L (swap with First1)', 'First2 Last2'),
+    ('First1 sub for First2', 'First1 Last1'),
+    ('First1 L (covering for Shared Last)', 'First1 Last1'),
+    ('Shared MO (for First1 Last1)', 'Shared Middle Other'),
+    ('Shared MO for First2 L.', 'Shared Middle Other'),
+    ('Shared Middle Other (sub for First3 Last3)', 'Shared Middle Other'),
+    ('Shared L. (covering for First2 Last2)', 'Shared Last'),
+    ('Shared L', 'Shared Last'),
+    ('First3 sub for First2', 'First3 Last3'),
+    ('First2 Last2 for Shared MO', 'First2 Last2'),
     # A name that could be more than one person is left as written
-    ('John for Tina', 'John'),
+    ('Shared for First1', 'Shared'),
     # A name not used elsewhere on the calendar is left as written
-    ('Hank Fisher', 'Hank Fisher'),
-    ('Pat for Tina', 'Pat'),
+    ('First6 Last6', 'First6 Last6'),
+    ('Unknown for First1', 'Unknown'),
 ])
 def test_assignee_name(text, name):
     assert ds.assignee_name(text, FULL_NAMES) == name
@@ -238,21 +238,21 @@ def test_parse_assignments_holidays_and_cover():
         'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//test//EN',
         'BEGIN:VEVENT', 'UID:fri@test', 'DTSTART;VALUE=DATE:20261218',
         'DTEND;VALUE=DATE:20261219', 'RRULE:FREQ=WEEKLY',
-        'SUMMARY:METplus Support: Michelle Harrold', 'END:VEVENT',
+        'SUMMARY:METplus Support: First5 Last5', 'END:VEVENT',
         'BEGIN:VEVENT', 'UID:fri@test', 'RECURRENCE-ID;VALUE=DATE:20270108',
         'DTSTART;VALUE=DATE:20270108', 'DTEND;VALUE=DATE:20270109',
-        'SUMMARY:METplus Support: Tina for Michelle', 'END:VEVENT',
+        'SUMMARY:METplus Support: First1 for First5', 'END:VEVENT',
         'BEGIN:VEVENT', 'UID:mon@test', 'DTSTART;VALUE=DATE:20250106',
         'DTEND;VALUE=DATE:20250107',
-        'SUMMARY:METplus Support: Tina Kalb', 'END:VEVENT',
+        'SUMMARY:METplus Support: First1 Last1', 'END:VEVENT',
         'END:VCALENDAR', ''])
     assignments = ds.parse_assignments(ics.encode(), date(2026, 12, 18),
                                        date(2027, 1, 15))
     assert assignments == {
-        date(2026, 12, 18): ['Michelle Harrold'],
+        date(2026, 12, 18): ['First5 Last5'],
         # December 25 and January 1 are UCAR holidays
-        date(2027, 1, 8): ['Tina Kalb'],
-        date(2027, 1, 15): ['Michelle Harrold'],
+        date(2027, 1, 8): ['First1 Last1'],
+        date(2027, 1, 15): ['First5 Last5'],
     }
 
 
@@ -261,7 +261,7 @@ def test_read_assignments_from_file(tmp_path, monkeypatch):
     path.write_text(ICS)
     monkeypatch.setenv('METPLUS_SUPPORT_CALENDAR_ICS_FILE', str(path))
     assignments = ds.read_assignments(date(2026, 12, 2), date(2026, 12, 2))
-    assert assignments == {date(2026, 12, 2): ['Tracy Hertneky']}
+    assert assignments == {date(2026, 12, 2): ['First4 Last4']}
 
 
 def test_read_assignments_unconfigured(monkeypatch):
@@ -372,8 +372,8 @@ def test_already_reminded():
 # --------------------------------------------------------------------------
 
 MEMBERS = [
-    {'id': 'U1', 'real_name': 'Tracy Hertneky',
-     'profile': {'display_name': 'tracy'}},
+    {'id': 'U1', 'real_name': 'First4 Last4',
+     'profile': {'display_name': 'first4'}},
     {'id': 'U2', 'real_name': 'Pat Smith', 'profile': {}},
     {'id': 'U3', 'real_name': 'Pat Smith', 'profile': {}},
     {'id': 'U4', 'real_name': 'Gone Person', 'deleted': True, 'profile': {}},
@@ -411,9 +411,9 @@ class FakeSlack(ds.Slack):
 
 def test_find_member_id():
     slack = FakeSlack()
-    assert ds.find_member_id('Tracy Hertneky', slack, {}) == 'U1'
-    assert ds.find_member_id('  tracy  hertneky ', slack, {}) == 'U1'
-    assert ds.find_member_id('tracy', slack, {}) == 'U1'
+    assert ds.find_member_id('First4 Last4', slack, {}) == 'U1'
+    assert ds.find_member_id('  first4  last4 ', slack, {}) == 'U1'
+    assert ds.find_member_id('first4', slack, {}) == 'U1'
     assert ds.find_member_id('Pat Smith', slack, {}) is None
     assert ds.find_member_id('Pat Smith', slack, {'pat smith': 'U2'}) == 'U2'
     assert ds.find_member_id('Gone Person', slack, {}) is None
@@ -423,9 +423,9 @@ def test_find_member_id():
 
 def test_mention_assignees():
     slack = FakeSlack()
-    text, problems = ds.mention_assignees(['Tracy Hertneky'], slack, {})
+    text, problems = ds.mention_assignees(['First4 Last4'], slack, {})
     assert text == '<@U1>' and problems == []
-    text, problems = ds.mention_assignees(['Tracy Hertneky', 'Nobody'],
+    text, problems = ds.mention_assignees(['First4 Last4', 'Nobody'],
                                           slack, {})
     assert text == '<@U1> and Nobody'
     assert len(problems) == 2
@@ -559,7 +559,7 @@ def make_args(tmp_path, action, payload, **kwargs):
 @pytest.fixture
 def calendar(monkeypatch):
     assignments = weekday_assignments(WINTER_MONDAY)
-    assignments[date(2026, 12, 8)] = ['Tracy Hertneky']
+    assignments[date(2026, 12, 8)] = ['First4 Last4']
     monkeypatch.setattr(ds, 'read_assignments',
                         lambda start, end: assignments)
     return assignments

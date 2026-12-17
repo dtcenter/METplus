@@ -63,7 +63,7 @@ about a discussion stays in one Slack thread:
 The calendar determines who is tagged, so keep it current:
 
 * When someone covers another person's day, change that day's event to name
-  the person covering, e.g. **METplus Support: Julie for Tina Kalb**. Wording
+  the person covering, e.g. **METplus Support: <Name1> for <Name2>**. Wording
   after *for*, *sub*, *covering*, *swap*, or an opening parenthesis is
   ignored, and a first name, or a first name and initials, is enough when it
   identifies one person on the calendar.

@@ -61,7 +61,7 @@ SKIP_CATEGORIES = frozenset({
 SUPPORT_PREFIX = 'METplus Support:'
 
 # Words that start the part of an event title saying whose day is covered,
-# as in "Julie for Tina Kalb" or "John HG (covering for John Opatz)".
+# as in "<Name1> for <Name2>" or "<Name1> (covering for <Name2>)".
 COVER_WORDS = re.compile(
     r'\s*(\(|\b(sub|subbing|for|covering|cover|swap|swapping|swapped)\b)'
     r'.*$', re.IGNORECASE | re.DOTALL)
@@ -221,10 +221,11 @@ def ucar_holidays(start, end):
 def assignee_name(text, full_names):
     """Return the name of the person on support from an event title.
 
-    The part saying whose day is covered is dropped, so "Julie for Tina
-    Kalb" gives "Julie", and a shortened name is expanded when it matches
-    exactly one full name used elsewhere on the calendar: "Julie" or "Julie
-    P." gives "Julie Prestopnik", and "John HG" gives "John Halley Gotway".
+    The part saying whose day is covered is dropped, so "First1 for
+    First2 Last2" gives "First1", and a shortened name is expanded when it
+    matches exactly one full name used elsewhere on the calendar: "First1"
+    or "First1 L." gives "First1 Last1", and "Shared MO" gives "Shared
+    Middle Other".
     """
     name = COVER_WORDS.sub('', text).strip()
     words = name.replace('.', ' ').split()
@@ -263,7 +264,7 @@ def parse_assignments(ics_text, start, end):
     calendar = icalendar.Calendar.from_ical(ics_text)
 
     # Full names written without cover wording anywhere in the calendar,
-    # used to expand shortened names such as "John HG".
+    # used to expand shortened names such as "Shared MO".
     full_names = set()
     for event in calendar.walk('VEVENT'):
         summary = str(event.get('SUMMARY', '')).strip()
