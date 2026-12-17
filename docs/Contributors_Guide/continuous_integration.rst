@@ -645,9 +645,12 @@ Glob tools, confined to a directory holding:
 Discussion text is written by anyone on GitHub, so it is treated as untrusted
 data. The step that runs Claude receives only the Claude credential, not the
 GitHub or Slack tokens, and none of the checkouts keep their Git credentials.
-Claude's output is only ever posted to Slack. When Claude has notes for the
-reviewer, such as claims to double check, they are posted as a separate
-message after the draft.
+Claude's output is only ever posted to Slack. The prompt asks Claude to put
+the reply between *<reply>* and *</reply>* lines and any notes for the
+reviewer, such as claims to double check, between *<notes>* and *</notes>*
+lines. Only the text inside the tags is posted, so remarks Claude makes about
+its own progress are left out. The notes are posted as a separate message
+after the draft.
 
 The prompt is in *.github/jobs/discussion_slack/prompt.md*. The version of
 Claude Code is pinned in the workflow file, so updating it is a reviewed

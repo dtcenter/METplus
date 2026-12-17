@@ -969,15 +969,43 @@ def post_draft(args, slack):
 NOTES_HEADING = re.compile(r'^\W*notes for the reviewer\W*$',
                            re.IGNORECASE | re.MULTILINE)
 
+TAGGED = re.compile(r'^[ \t]*<reply>[ \t]*\n(?P<body>.*?)'
+                    r'^[ \t]*</reply>[ \t]*$', re.MULTILINE | re.DOTALL)
+TAGGED_NOTES = re.compile(r'^[ \t]*<notes>[ \t]*\n(?P<body>.*?)'
+                          r'(^[ \t]*</notes>[ \t]*$|\Z)',
+                          re.MULTILINE | re.DOTALL)
+
+# A short opening paragraph about the draft itself, such as "Here's my
+# draft reply:", set off from the reply by a horizontal rule.
+PREAMBLE = re.compile(r'\A\s*(?P<text>[^\n]{1,400})\n\s*\n?\s*'
+                      r'(-{3,}|\*{3,}|_{3,})\s*\n')
+
 
 def split_draft(text):
     """Split Claude's output into the reply and its notes for the reviewer.
 
+    The prompt asks for the reply between <reply> and </reply> lines and
+    the notes between <notes> and </notes> lines, so that anything Claude
+    says about its own work is left out. Output without those tags is split
+    at a "Notes for the reviewer:" line instead.
+
     @returns (reply, notes), with notes empty when there are none
     """
-    match = NOTES_HEADING.search(text or '')
+    text = (text or '').replace('\r\n', '\n')
+    reply = TAGGED.search(text)
+    if reply:
+        rest = text[reply.end():]
+        notes = TAGGED_NOTES.search(rest)
+        if notes:
+            rest = notes.group('body')
+        rest = NOTES_HEADING.sub('', rest, count=1)
+        return reply.group('body').strip(), rest.strip()
+    preamble = PREAMBLE.match(text)
+    if preamble and 'draft' in preamble.group('text').lower():
+        text = text[preamble.end():]
+    match = NOTES_HEADING.search(text)
     if not match:
-        return (text or '').strip(), ''
+        return text.strip(), ''
     reply = text[:match.start()].rstrip()
     # Drop a horizontal rule separating the reply from the notes.
     reply = re.sub(r'\n\s*(-{3,}|\*{3,}|_{3,})\s*$', '', reply).strip()

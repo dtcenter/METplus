@@ -726,6 +726,26 @@ def test_post_draft(tmp_path, monkeypatch):
     ('Hi.\nThe notes for the reviewer: are inline here.',
      'Hi.\nThe notes for the reviewer: are inline here.', ''),
     ('', '', ''),
+    # An opening paragraph about the draft is dropped.
+    ("Here's my draft reply:\n\n---\n\nHi.\n\n---\n\n"
+     "Notes for the reviewer:\nCheck Z.\n", 'Hi.', 'Check Z.'),
+    ('I found the answer. Here is the draft:\n---\nHi.\n', 'Hi.', ''),
+    # A first paragraph followed by a rule is kept unless it is about the
+    # draft, and so is one about the draft with no rule after it.
+    ('Thanks for asking.\n\n---\n\nHi.\n',
+     'Thanks for asking.\n\n---\n\nHi.', ''),
+    ('A draft of the plan is attached.\nHi.\n',
+     'A draft of the plan is attached.\nHi.', ''),
+    # Tagged output: anything outside the tags is dropped.
+    ('I found the cause.\n\n<reply>\nHi.\n\nSee [docs](x).\n</reply>\n'
+     '\n<notes>\n- Check X.\n</notes>\nDone.\n',
+     'Hi.\n\nSee [docs](x).', '- Check X.'),
+    ('<reply>\nHi.\n</reply>\n', 'Hi.', ''),
+    ('<reply>\nHi.\n</reply>\nNotes for the reviewer:\nCheck Y.\n',
+     'Hi.', 'Check Y.'),
+    ('<reply>\nHi.\n</reply>\n<notes>\nCheck Y.\n', 'Hi.', 'Check Y.'),
+    # An unclosed reply tag falls back to the untagged rules.
+    ('<reply>\nHi.\n', '<reply>\nHi.', ''),
 ])
 def test_split_draft(text, reply, notes):
     assert ds.split_draft(text) == (reply, notes)
