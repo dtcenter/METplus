@@ -31,7 +31,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -59,6 +59,12 @@ SKIP_CATEGORIES = frozenset({
 
 # Calendar events that record the daily support assignment.
 SUPPORT_PREFIX = 'METplus Support:'
+
+# Words that start the part of an event title saying whose day is covered,
+# as in "Julie for Tina Kalb" or "John HG (covering for John Opatz)".
+COVER_WORDS = re.compile(
+    r'\s*(\(|\b(sub|subbing|for|covering|cover|swap|swapping|swapped)\b)'
+    r'.*$', re.IGNORECASE | re.DOTALL)
 
 # Slack message metadata event types. The opening message of each thread
 # carries the discussion number so the thread can be found again later.
@@ -122,7 +128,7 @@ def due_date(posted, assignments):
 
     The due date is the first day after the posting day that has a support
     assignment on the calendar, looking ahead at most LOOKAHEAD_DAYS days.
-    Weekends and holidays have no assignment, so they are skipped.
+    Weekends and UCAR holidays have no assignment, so they are skipped.
 
     @param posted aware datetime of the post
     @param assignments dictionary mapping date to list of assignee names
@@ -163,11 +169,84 @@ def format_time(moment):
 # Calendar
 # --------------------------------------------------------------------------
 
+def nth_weekday(year, month, weekday, n):
+    """Return the nth weekday (Monday is 0) of a month, or the last if n < 0.
+    """
+    if n > 0:
+        first = date(year, month, 1)
+        return first + timedelta(days=(weekday - first.weekday()) % 7
+                                 + 7 * (n - 1))
+    following = date(year + month // 12, month % 12 + 1, 1)
+    last = following - timedelta(days=1)
+    return last - timedelta(days=(last.weekday() - weekday) % 7)
+
+
+def observed(day):
+    """Return the weekday a fixed-date holiday is observed on.
+
+    A holiday on a Saturday is observed the Friday before, and one on a
+    Sunday the Monday after, as for federal holidays.
+    """
+    if day.weekday() == 5:
+        return day - timedelta(days=1)
+    if day.weekday() == 6:
+        return day + timedelta(days=1)
+    return day
+
+
+def ucar_holidays(start, end):
+    """Return the set of UCAR holidays between two dates, inclusive."""
+    days = set()
+    for year in range(start.year, end.year + 2):
+        thanksgiving = nth_weekday(year, 11, 3, 4)
+        days.update({
+            observed(date(year, 1, 1)),      # New Year's Day
+            nth_weekday(year, 1, 0, 3),      # Martin Luther King Day
+            nth_weekday(year, 2, 0, 3),      # Presidents' Day
+            nth_weekday(year, 5, 0, -1),     # Memorial Day
+            observed(date(year, 6, 19)),     # Juneteenth
+            observed(date(year, 7, 4)),      # Independence Day
+            nth_weekday(year, 9, 0, 1),      # Labor Day
+            thanksgiving,                    # Thanksgiving Day
+            thanksgiving + timedelta(days=1),
+            observed(date(year, 12, 25)),    # Christmas Day
+        })
+    return {day for day in days if start <= day <= end}
+
+
+def assignee_name(text, full_names):
+    """Return the name of the person on support from an event title.
+
+    The part saying whose day is covered is dropped, so "Julie for Tina
+    Kalb" gives "Julie", and a shortened name is expanded when it matches
+    exactly one full name used elsewhere on the calendar: "Julie" or "Julie
+    P." gives "Julie Prestopnik", and "John HG" gives "John Halley Gotway".
+    """
+    name = COVER_WORDS.sub('', text).strip()
+    words = name.replace('.', ' ').split()
+    if not words:
+        return text.strip()
+    rest = ''.join(words[1:]).lower()
+    matches = set()
+    for full in full_names:
+        full_words = full.split()
+        if len(full_words) < 2 or full_words[0].lower() != words[0].lower():
+            continue
+        later = [word.lower() for word in full_words[1:]]
+        if (''.join(word[0] for word in later).startswith(rest)
+                or ''.join(later).startswith(rest)):
+            matches.add(full)
+    if len(matches) == 1:
+        return matches.pop()
+    return name
+
+
 def parse_assignments(ics_text, start, end):
     """Read support assignments from an iCalendar feed.
 
     Recurring events are expanded and per-occurrence changes (edited or
     deleted occurrences) are applied, so a change made for travel is honored.
+    UCAR holidays have no assignment, whatever the calendar says.
 
     @param ics_text contents of the calendar's iCal feed
     @param start first date to read, inclusive
@@ -178,8 +257,20 @@ def parse_assignments(ics_text, start, end):
     import recurring_ical_events
 
     calendar = icalendar.Calendar.from_ical(ics_text)
+
+    # Full names written without cover wording anywhere in the calendar,
+    # used to expand shortened names such as "John HG".
+    full_names = set()
+    for event in calendar.walk('VEVENT'):
+        summary = str(event.get('SUMMARY', '')).strip()
+        if summary.startswith(SUPPORT_PREFIX):
+            text = summary[len(SUPPORT_PREFIX):].strip()
+            if not COVER_WORDS.search(text) and '.' not in text:
+                full_names.add(' '.join(text.split()))
+
     events = recurring_ical_events.of(calendar).between(
         start, end + timedelta(days=1))
+    holidays = ucar_holidays(start, end)
 
     assignments = {}
     for event in events:
@@ -188,16 +279,18 @@ def parse_assignments(ics_text, start, end):
         summary = str(event.get('SUMMARY', '')).strip()
         if not summary.startswith(SUPPORT_PREFIX):
             continue
-        name = summary[len(SUPPORT_PREFIX):].strip()
-        if not name:
+        text = summary[len(SUPPORT_PREFIX):].strip()
+        if not text:
             continue
+        name = assignee_name(text, full_names)
 
         first = _as_date(event.get('DTSTART').dt)
         dtend = event.get('DTEND')
         last = _as_date(dtend.dt) - timedelta(days=1) if dtend else first
         day = first
         while day <= max(first, last):
-            if start <= day <= end and name not in assignments.get(day, []):
+            if (start <= day <= end and day not in holidays
+                    and name not in assignments.get(day, [])):
                 assignments.setdefault(day, []).append(name)
             day += timedelta(days=1)
     return assignments
@@ -1036,7 +1129,8 @@ def remind(args, slack):
         today - timedelta(days=REMINDER_MAX_AGE_DAYS + LOOKAHEAD_DAYS),
         today + timedelta(days=LOOKAHEAD_DAYS))
     if not assignments.get(today) and not args.any_time:
-        LOGGER.info('%s has no support assignment, so no reminders are sent',
+        LOGGER.info('%s has no support assignment (a weekend or UCAR '
+                    'holiday), so no reminders are sent',
                     format_day(today))
         return
 

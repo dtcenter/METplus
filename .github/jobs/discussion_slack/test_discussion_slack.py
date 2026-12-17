@@ -184,6 +184,78 @@ def test_parse_assignments_recurring_with_changes():
                for day in assignments)
 
 
+def test_ucar_holidays():
+    assert sorted(ds.ucar_holidays(date(2026, 1, 1), date(2026, 12, 31))) == [
+        date(2026, 1, 1), date(2026, 1, 19), date(2026, 2, 16),
+        date(2026, 5, 25), date(2026, 6, 19),
+        date(2026, 7, 3),    # July 4 is a Saturday
+        date(2026, 9, 7), date(2026, 11, 26), date(2026, 11, 27),
+        date(2026, 12, 25)]
+    assert sorted(ds.ucar_holidays(date(2027, 1, 1), date(2027, 12, 31))) == [
+        date(2027, 1, 1), date(2027, 1, 18), date(2027, 2, 15),
+        date(2027, 5, 31),
+        date(2027, 6, 18),   # June 19 is a Saturday
+        date(2027, 7, 5),    # July 4 is a Sunday
+        date(2027, 9, 6), date(2027, 11, 25), date(2027, 11, 26),
+        date(2027, 12, 24),  # December 25 is a Saturday
+        # New Year's Day 2028 is a Saturday, so it is observed in 2027
+        date(2027, 12, 31)]
+    assert ds.ucar_holidays(date(2026, 12, 26), date(2027, 1, 17)) == {
+        date(2027, 1, 1)}
+
+
+FULL_NAMES = {'Tina Kalb', 'Tracy Hertneky', 'Julie Prestopnik',
+              'John Opatz', 'John Halley Gotway', 'George McCabe'}
+
+
+# Titles as written on the METplus team calendar
+@pytest.mark.parametrize('text, name', [
+    ('Tina Kalb', 'Tina Kalb'),
+    ('Julie for Tina Kalb', 'Julie Prestopnik'),
+    ('Julie P. for Tina Kalb', 'Julie Prestopnik'),
+    ('Julie P (swap with Tina)', 'Julie Prestopnik'),
+    ('Tina sub for Julie', 'Tina Kalb'),
+    ('Tina K (covering for John Opatz)', 'Tina Kalb'),
+    ('John HG (for Tina Kalb)', 'John Halley Gotway'),
+    ('John HG for Julie P.', 'John Halley Gotway'),
+    ('John Halley Gotway (sub for George McCabe)', 'John Halley Gotway'),
+    ('John O. (covering for Julie Prestopnik)', 'John Opatz'),
+    ('John O', 'John Opatz'),
+    ('George sub for Julie', 'George McCabe'),
+    ('Julie Prestopnik for John HG', 'Julie Prestopnik'),
+    # A name that could be more than one person is left as written
+    ('John for Tina', 'John'),
+    # A name not used elsewhere on the calendar is left as written
+    ('Hank Fisher', 'Hank Fisher'),
+    ('Pat for Tina', 'Pat'),
+])
+def test_assignee_name(text, name):
+    assert ds.assignee_name(text, FULL_NAMES) == name
+
+
+def test_parse_assignments_holidays_and_cover():
+    ics = '\n'.join([
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//test//EN',
+        'BEGIN:VEVENT', 'UID:fri@test', 'DTSTART;VALUE=DATE:20261218',
+        'DTEND;VALUE=DATE:20261219', 'RRULE:FREQ=WEEKLY',
+        'SUMMARY:METplus Support: Michelle Harrold', 'END:VEVENT',
+        'BEGIN:VEVENT', 'UID:fri@test', 'RECURRENCE-ID;VALUE=DATE:20270108',
+        'DTSTART;VALUE=DATE:20270108', 'DTEND;VALUE=DATE:20270109',
+        'SUMMARY:METplus Support: Tina for Michelle', 'END:VEVENT',
+        'BEGIN:VEVENT', 'UID:mon@test', 'DTSTART;VALUE=DATE:20250106',
+        'DTEND;VALUE=DATE:20250107',
+        'SUMMARY:METplus Support: Tina Kalb', 'END:VEVENT',
+        'END:VCALENDAR', ''])
+    assignments = ds.parse_assignments(ics.encode(), date(2026, 12, 18),
+                                       date(2027, 1, 15))
+    assert assignments == {
+        date(2026, 12, 18): ['Michelle Harrold'],
+        # December 25 and January 1 are UCAR holidays
+        date(2027, 1, 8): ['Tina Kalb'],
+        date(2027, 1, 15): ['Michelle Harrold'],
+    }
+
+
 def test_read_assignments_from_file(tmp_path, monkeypatch):
     path = tmp_path / 'calendar.ics'
     path.write_text(ICS)

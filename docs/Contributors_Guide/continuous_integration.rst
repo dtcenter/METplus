@@ -585,6 +585,24 @@ Google Calendar, where each workday has one all-day event titled
 **METplus Support: <Name>**. Recurring events are expanded and changes to
 single occurrences, such as those made for travel, are applied.
 
+When someone covers another person's day, the title can say so, as in
+**METplus Support: Julie for Tina Kalb** or
+**METplus Support: John HG (covering for John Opatz)**. The text from an
+opening parenthesis or the word *for*, *sub*, *covering*, or *swap* onward
+is ignored. A shortened name, such as *Julie*, *Julie P.*, or *John HG*, is
+expanded when it matches exactly one full name used in another
+**METplus Support:** event, by first name and then by the start or the
+initials of the rest of the name. A name that matches more than one person,
+such as a bare *John*, is left as written and is not tagged in Slack.
+
+The ten UCAR holidays have no assignment, even when the calendar has a
+support event on that day: New Year's Day, Martin Luther King Day,
+Presidents' Day, Memorial Day, Juneteenth, July 4th, Labor Day, Thanksgiving
+Day, the Friday after Thanksgiving, and Christmas Day. A holiday that falls on
+a Saturday is taken as observed on the Friday before, and one on a Sunday on
+the Monday after. The dates are computed in the script, so a change to the
+list of UCAR holidays needs a change to the *ucar_holidays* function.
+
 A discussion should receive an initial response on the following workday,
 with 5pm Mountain Time as the cutoff between days, so each workday's assignee
 owns the discussions posted in the window ending at 5pm the previous day:
@@ -606,7 +624,7 @@ owns the discussions posted in the window ending at 5pm the previous day:
      - Wednesday 5pm to Thursday 5pm
 
 The due date is the first day with a **METplus Support:** event after the
-day the discussion was posted, so weekends and holidays, which have no
+day the discussion was posted, so weekends and UCAR holidays, which have no
 assignment, are skipped. The assignee's name is matched to a Slack member by
 their Slack full name or display name, unless it is listed in the
 **METPLUS_SUPPORT_SLACK_MEMBER_IDS** variable described below.
