@@ -1,0 +1,135 @@
+#
+# Scorecard comparing the hr1.sub and hr2.sub forecasts using the CNT output of
+# PointStat(gen), PointStat(flux) and PointStat(bowen).
+#
+# Run by the UserScript(scorecard) instance of
+# PointStat_fcstUFS_obsNYSM_BowenRatio.conf, which sets the environment
+# variables read below (!ENV) in the [user_env_vars] section.
+#
+# See METplotpy/metplotpy/plots/scorecard/scorecard_plot.py for details.
+#
+
+#
+#  OUTPUT and LOG DIRECTORIES
+#
+
+# All output, including the intermediate files and the scorecard image
+# (<output_dir>/scorecard.png), is written to this directory
+output_dir: !ENV '${SCORECARD_OUTPUT_DIR}'
+
+# Log file that captures logging from all steps
+log_dir: !ENV '${SCORECARD_LOG_DIR}'
+log_filename: 'scorecard.log'
+log_level: 'INFO'
+
+#
+#  INPUT FILES
+#
+
+# PointStat writes one directory per instance and model, e.g.
+# point_stat/flux_hr1.sub. ${base}, ${instance} and ${model} are replaced with
+# the values of base, instance and model below; every combination of instance
+# and model is read. The .stat files are not in date directories, so ${init}
+# (and the init/ymd_start/ymd_end settings) are not used.
+met_stat_input: '${base}/${instance}_${model}'
+base: !ENV '${SCORECARD_INPUT_DIR}'
+instance:
+  - 'gen'
+  - 'flux'
+  - 'bowen'
+model:
+  - 'hr1.sub'
+  - 'hr2.sub'
+
+# Read every .stat file in the input directories
+stat_file_pattern:
+  - '*.stat'
+
+# Stop if an input directory is missing or contains no .stat files
+on_missing_input: 'error'
+
+#
+# REFORMAT
+#
+# Reformat the MET .stat files (unlabelled columns) for METcalcpy
+reformat_needed: True
+
+# CNT lines already contain the statistics and their confidence intervals,
+# so the METcalcpy sum_stat step is skipped
+has_confidence_stats: True
+linetype: 'CNT'
+
+#
+# SUBSETTING
+#
+subset_params:
+
+   # Forecast lead times (HHMMSS) in LEAD_SEQ. These become the scorecard columns.
+   'fcst_lead':
+     - '240000'
+     - '720000'
+     - '1200000'
+
+   # Levels of all the variables below. Every level is combined with every
+   # variable and region; combinations with no data are left off the scorecard.
+   'fcst_lev':
+     - 'Z2'
+     - 'Z10'
+     - 'L0'
+     - 'Z0.1-0'
+     - 'Z0.4-0.1'
+     - 'Z1-0.4'
+
+   # Values of the MODEL column. ORDER MATTERS: the first model is model A and
+   # the second is model B. A green up-triangle means model A is better.
+   'model':
+     - 'hr1.sub'
+     - 'hr2.sub'
+
+   # Forecast variables from PointStat(gen), PointStat(flux) and PointStat(bowen).
+   # Each becomes a group of scorecard rows.
+   'fcst_var':
+     - 'TMP'
+     - 'WIND'
+     - 'SNOD'
+     - 'TSOIL'
+     - 'SOILW'
+     - 'LHTFL'
+     - 'SHTFL'
+     - 'FRICV'
+     - 'GFLUX'
+     - 'BOWEN'
+
+   # Masking regions: PointStat(gen) uses the NY mask, and PointStat(flux) and
+   # PointStat(bowen) use the NY mask limited by local solar time
+   indep_variable: 'vx_mask'
+   indep_values:
+      - 'NY'
+      - 'solar_time_mask'
+
+   # CNT statistics to compare
+   stats_list:
+      - 'ME'
+      - 'RMSE'
+      - 'BCMSE'
+
+# Stop with an error if a statistic in stats_list is missing from the results
+fail_on_missing_stats: True
+
+#
+# SCORECARD STATISTICS (p-values)
+#
+
+# Do not append to the scorecard output file from previous runs
+append_subsequent: False
+
+# Method to calculate p-values: 'NCAR' (t-test on the per-case differences)
+pval_method: 'NCAR'
+
+# Number of days, only used by the EMC p-value method
+sample_size: 10
+
+#
+# SCORECARD PLOT
+#
+scorecard_title: 'NYSM Scorecard: hr1.sub vs. hr2.sub'
