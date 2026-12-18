@@ -1,6 +1,6 @@
-{% set version = "13.0.0b2" %}
-{% set tag = "13.0.0-beta2" %}
-{% set met_tag = "13.0.0-beta2" %}
+{% set version = "13.0.0rc1" %}
+{% set tag = "13.0.0-rc1" %}
+{% set met_tag = "13.0.0-rc1" %}
 
 package:
   name: metplus
@@ -8,12 +8,12 @@ package:
 
 source:
   - url: https://github.com/dtcenter/METplus/archive/refs/tags/v{{ tag }}.tar.gz
-    md5: eefba0650f24f2852b3ab76a6e900255
-    sha256: dfdb365f8c1874ba5b03b12c79c8c75e715ee56ac8cb9083555b481e914b14db
+    md5: f425cbc15fdff14ff03feb5d6712310f
+    sha256: 31c6e2c6aeeb0397ffd2f6de8158d228a7cbf3e52e55566ce97d6de416f7b75d
 
   - url: https://github.com/dtcenter/MET/archive/refs/tags/v{{ met_tag }}.tar.gz
-    md5: cb5d6736afac842cd256bb95dac9497e
-    sha256: 47982f5dbaf992b1d56bc517c0d05630906112ef86f7d189e835418ddbc182e9
+    md5: 7e2f025446279b5d864f38e778b7c7e7
+    sha256: 1c2ea4ab9855653499e59b16096db5dd21c39e4f4fa168d4d0b175bcaf49ea68
     folder: MET
 
 
