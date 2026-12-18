@@ -46,8 +46,10 @@ about a discussion stays in one Slack thread:
   * Copy only the text beside the **orange** bar. It is GitHub Markdown,
     ready to paste into the discussion.
 
-  * Read the notes beside the **gray** bar, which point out claims to double
-    check, but never paste them into the discussion.
+  * Read the notes beside the **gray** bar, but never paste them into the
+    discussion. They begin with a recommended category and the blue
+    component labels to add (see :ref:`actions_new_discussions`), followed
+    by any claims to double check.
 
 * New comments from users outside the team are added to the thread, each
   with a draft of a follow-up response.

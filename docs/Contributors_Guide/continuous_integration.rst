@@ -666,6 +666,8 @@ Glob tools, confined to a directory holding:
 - Past discussions whose accepted answer was written by the team, fetched
   with the GitHub GraphQL API and cached for a day.
 - The discussion being answered.
+- The discussion categories and the blue component labels, with their
+  descriptions, and the discussion's current category and labels.
 
 Discussion text is written by anyone on GitHub, so it is treated as untrusted
 data. The step that runs Claude receives only the Claude credential, not the
@@ -676,7 +678,9 @@ reviewer, such as claims to double check, between *<notes>* and *</notes>*
 lines. Only the text inside the tags is posted, so remarks Claude makes about
 its own progress are left out. The draft is posted as one message, with the
 reply beside an orange bar, as plain text ready to paste into the discussion,
-and any notes beside a gray bar below it.
+and the notes beside a gray bar below it. The notes always begin with two
+lines: whether to keep the discussion's category or move it to another, and
+which blue component labels to add.
 
 The prompt is in *.github/jobs/discussion_slack/prompt.md*. The version of
 Claude Code is pinned in the workflow file, so updating it is a reviewed

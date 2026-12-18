@@ -1055,6 +1055,81 @@ def test_export_past(tmp_path, monkeypatch):
     assert 'Q5' in text and 'Accepted answer by staff' in text
 
 
+LABELING_PAGES = [
+    {'repository': {
+        'discussionCategories': {'nodes': [
+            {'name': 'Announcements', 'description': ''},
+            {'name': 'Incoming', 'description': 'Post new questions here'},
+            {'name': 'File I/O', 'description': 'Input and output files'}]},
+        'discussion': {'category': {'name': 'Incoming'},
+                       'labels': {'nodes': [{'name': 'MET: Regridding'}]}},
+        'labels': {'pageInfo': {'hasNextPage': True, 'endCursor': 'c1'},
+                   'nodes': [
+                       {'name': 'MET: Regridding', 'color': '1D76DB',
+                        'description': 'Regrid tools'},
+                       {'name': 'type: bug', 'color': 'e5bf7e'},
+                       {'name': 'METplus 6.0 Coordinated Release',
+                        'color': '1d76db'}]}}},
+    {'repository': {
+        'discussionCategories': {'nodes': []},
+        'discussion': {'category': {'name': 'Incoming'},
+                       'labels': {'nodes': []}},
+        'labels': {'pageInfo': {'hasNextPage': False, 'endCursor': None},
+                   'nodes': [{'name': 'component: docker',
+                              'color': '1d76db', 'description': None}]}}},
+]
+
+
+def test_fetch_labeling(monkeypatch):
+    cursors = []
+
+    def fake_graphql(query, variables):
+        cursors.append(variables['cursor'])
+        return LABELING_PAGES[len(cursors) - 1]
+
+    monkeypatch.setattr(ds, 'github_graphql', fake_graphql)
+    labeling = ds.fetch_labeling('dtcenter/METplus', 3443)
+    assert cursors == [None, 'c1']
+    assert labeling['category'] == 'Incoming'
+    assert labeling['labels'] == ['MET: Regridding']
+    # Skipped categories, non-blue labels, and release labels are left out
+    assert [c[0] for c in labeling['categories']] == ['Incoming', 'File I/O']
+    assert labeling['component_labels'] == [
+        ('component: docker', ''), ('MET: Regridding', 'Regrid tools')]
+
+
+def test_write_labeling_file(tmp_path, monkeypatch):
+    pages = iter(LABELING_PAGES)
+    monkeypatch.setattr(ds, 'github_graphql', lambda q, v: next(pages))
+    (tmp_path / '_input').mkdir()
+    text = ds.write_labeling_file(tmp_path, 'dtcenter/METplus',
+                                  3443).read_text()
+    assert '- Current category: Incoming' in text
+    assert '- Current labels: MET: Regridding' in text
+    assert '- File I/O: Input and output files' in text
+    assert '- MET: Regridding: Regrid tools' in text
+    assert '- component: docker\n' in text
+    assert 'Announcements' not in text and 'type: bug' not in text
+
+
+def test_write_labeling_file_failure(tmp_path, monkeypatch):
+    def broken(query, variables):
+        raise RuntimeError('GitHub is down')
+
+    monkeypatch.setattr(ds, 'github_graphql', broken)
+    (tmp_path / '_input').mkdir()
+    text = ds.write_labeling_file(tmp_path, 'dtcenter/METplus',
+                                  1).read_text()
+    assert 'could not be read' in text
+
+
+def test_prompt_requires_category_and_label_lines():
+    prompt = ds.PROMPT_FILE.read_text()
+    assert '`Category: keep <current category>`' in prompt
+    assert '`Labels: add <label>, <label>`' in prompt
+    assert '_input/labeling.md' in prompt
+
+
 def test_workflow_matches_script():
     """The workflow's job filter uses the same lists as the script."""
     workflow = (Path(__file__).resolve().parents[2] / 'workflows' /

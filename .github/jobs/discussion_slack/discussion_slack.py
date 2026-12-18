@@ -111,6 +111,12 @@ PROMPT_FILE = SCRIPT_DIR / 'prompt.md'
 
 INPUT_DIR_NAME = '_input'
 DISCUSSION_FILE_NAME = 'discussion.md'
+LABELING_FILE_NAME = 'labeling.md'
+
+# The blue labels that categorize discussions by component. Blue labels
+# that mark a coordinated release are not component labels.
+COMPONENT_LABEL_COLOR = '1d76db'
+RELEASE_LABEL = re.compile(r'Coordinated Release$')
 STATE_FILE_NAME = 'state.json'
 DRAFT_FILE_NAME = 'draft.md'
 PAST_DIR_NAME = 'past_discussions'
@@ -457,6 +463,58 @@ def split_repository(repository):
     """Split owner/name into its parts."""
     owner, name = repository.split('/', 1)
     return {'owner': owner, 'name': name}
+
+
+LABELING_QUERY = """
+query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
+  repository(owner: $owner, name: $name) {
+    discussionCategories(first: 50) { nodes { name description } }
+    discussion(number: $number) {
+      category { name }
+      labels(first: 50) { nodes { name } }
+    }
+    labels(first: 100, after: $cursor) {
+      pageInfo { hasNextPage endCursor }
+      nodes { name color description }
+    }
+  }
+}
+"""
+
+
+def fetch_labeling(repository, number):
+    """Return the categories and component labels a discussion could have.
+
+    @returns dictionary with the discussion's category and labels, the
+     discussion categories that are support requests, and the blue
+     component labels, each as (name, description)
+    """
+    variables = split_repository(repository)
+    variables.update(number=int(number), cursor=None)
+    labels = []
+    first = None
+    while True:
+        repo = github_graphql(LABELING_QUERY, variables)['repository']
+        first = first or repo
+        page = repo['labels']
+        labels.extend(
+            (label['name'], label.get('description') or '')
+            for label in page['nodes']
+            if (label.get('color') or '').lower() == COMPONENT_LABEL_COLOR
+            and not RELEASE_LABEL.search(label['name']))
+        if not page['pageInfo']['hasNextPage']:
+            break
+        variables['cursor'] = page['pageInfo']['endCursor']
+    discussion = first.get('discussion') or {}
+    return {
+        'category': (discussion.get('category') or {}).get('name'),
+        'labels': [label['name'] for label in
+                   (discussion.get('labels') or {}).get('nodes', [])],
+        'categories': [(category['name'], category.get('description') or '')
+                       for category in first['discussionCategories']['nodes']
+                       if not skip_category(category['name'])],
+        'component_labels': sorted(labels, key=lambda item: item[0].lower()),
+    }
 
 
 def fetch_discussion(repository, number):
@@ -887,6 +945,43 @@ def write_discussion_file(context_dir, discussion, follow_up=None):
     return path
 
 
+def write_labeling_file(context_dir, repository, number):
+    """Write the categories and component labels for Claude to choose from.
+
+    These come from the repository, not from the discussion's author. If
+    they cannot be read, the file says so, and the draft goes ahead.
+    """
+    path = Path(context_dir) / INPUT_DIR_NAME / LABELING_FILE_NAME
+    try:
+        labeling = fetch_labeling(repository, number)
+    except Exception as error:  # A failure here must not stop the draft
+        LOGGER.warning('Could not read the categories and labels: %s', error)
+        path.write_text('The discussion categories and labels could not be '
+                        'read. Base the category and label lines on the '
+                        'discussion alone, and say so.\n')
+        return path
+
+    lines = [
+        '# Discussion category and component labels',
+        '',
+        '- Current category: {}'.format(labeling['category']),
+        '- Current labels: {}'.format(
+            ', '.join(labeling['labels']) or 'none'),
+        '',
+        '## Categories',
+        '',
+    ]
+    lines.extend('- {}: {}'.format(name, description) if description
+                 else '- {}'.format(name)
+                 for name, description in labeling['categories'])
+    lines.extend(['', '## Component labels (blue)', ''])
+    lines.extend('- {}: {}'.format(name, description) if description
+                 else '- {}'.format(name)
+                 for name, description in labeling['component_labels'])
+    path.write_text('\n'.join(lines) + '\n')
+    return path
+
+
 def role(post):
     """Describe whether a post's author is on the METplus team."""
     if is_team(post.get('authorAssociation'), login(post)):
@@ -1004,6 +1099,8 @@ def prepare_created(args, slack, discussion, payload):
     # which may already contain the answer.
     write_discussion_file(args.context_dir,
                           dict(discussion, comments={'nodes': []}))
+    write_labeling_file(args.context_dir, args.repository,
+                        discussion['number'])
     return True
 
 
@@ -1031,6 +1128,8 @@ def prepare_comment(args, slack, discussion, payload):
                                    'thread_ts': ts, 'kind': 'follow-up'})
     write_discussion_file(args.context_dir, full,
                           follow_up=comment['html_url'])
+    write_labeling_file(args.context_dir, args.repository,
+                        discussion['number'])
     return True
 
 
