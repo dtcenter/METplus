@@ -16,6 +16,27 @@ For rc1 development releases, create a new main branch for the upcoming official
       git pull
       git checkout -b main_vX.Y
 
+  * On the new 'main_vX.Y' branch, update the installation instructions in
+    **docs/Users_Guide/installation.rst** so that they download the dependency
+    bundle and script for this release rather than those for the develop branch.
+    Release candidates and the official release use the versioned bundle.
+
+    * In the download link, the **wget** and **tar -zxf** commands, and the
+      **TEST_BASE** description, replace **tar_files.met-base-develop.tgz**
+      with **tar_files.met-vX.Y.tgz**. Leave the bullet that describes the
+      bundle for betaN releases and the develop branch unchanged.
+
+    * In the **compile_MET_all.sh** and **scripts/installation/config** URLs,
+      replace **HEAD** with **main_vX.Y**.
+
+    Review the remaining references and commit the change:
+
+    .. parsed-literal::
+
+      grep -n 'tar_files.met-\\|/HEAD/' docs/Users_Guide/installation.rst
+      git add docs/Users_Guide/installation.rst
+      git commit -m "Update the installation instructions for main_vX.Y"
+
   * Push Release Branch to GitHub
 
     ::
