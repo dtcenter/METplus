@@ -29,6 +29,12 @@ Description
 
 Used to configure the MET tool ASCII2NC
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -153,6 +159,14 @@ the logic necessary to create plots of cyclone tracks. Currently only
 the output from the MET tc-pairs tool can be plotted. If used on an internet-limited system,
 additional dependencies may apply. See :ref:`install` for details.
 
+Filename Template Tags
+----------------------
+
+:term:`CYCLONE_PLOTTER_INIT_DATE` and :term:`CYCLONE_PLOTTER_INIT_HR` can use
+the init or valid tag (whichever corresponds to :term:`LOOP_BY`) for the first
+run time, and the now and today tags. See the :ref:`common filename template
+tags <filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -198,6 +212,12 @@ Description
 Used to configure the DataIngest wrapper used to
 download input files and optionally decompress them.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -228,6 +248,20 @@ Description
 -----------
 
 Used to configure the MET tool ensemble_stat.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`ENSEMBLE_STAT_OUTPUT_PREFIX`, and :term:`ENSEMBLE_STAT_CONFIG_FILE`.
+  If more than one field is processed, the values come from the first field.
+* **level** can be used in :term:`FCST_ENSEMBLE_STAT_INPUT_TEMPLATE`. It is set
+  from the forecast field level. See :ref:`filename_template_tags_field` for
+  how the value is set.
 
 METplus Configuration
 ---------------------
@@ -1448,6 +1482,12 @@ Description
 
 Used to demonstrate how the METplus wrappers handle looping and building commands.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 Configuration
 -------------
 
@@ -1478,6 +1518,26 @@ lat/lon positions of the paired track data.
 This information is then used to create tiles of subregions.
 The ExtractTiles wrapper creates a 2n degree x 2m degree
 grid/tile with each storm located at the center.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` in
+:term:`EXTRACT_TILES_TC_STAT_INPUT_TEMPLATE` and
+:term:`EXTRACT_TILES_MTD_INPUT_TEMPLATE`.
+
+The forecast and observation input and output templates are filled in for each
+line of the track or object data. The init, valid, and lead tags are set from
+the times on that line, and the following additional tags can be used:
+
+* **amodel**: Model name, read from the AMODEL column of TCStat output or the
+  MODEL column of MTD output.
+* **storm_id**: Storm ID. Only set when reading TCStat output.
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level.
+* **level**: Field level of the current field. See
+  :ref:`filename_template_tags_field` for how the value is set.
 
 METplus Configuration
 ---------------------
@@ -1537,6 +1597,12 @@ Description
 
 Used to configure the utility GempakToCF.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -1563,6 +1629,12 @@ Description
 -----------
 
 Used to configure the MET tool gen_ens_prod to generate ensemble products.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -2068,6 +2140,12 @@ Description
 
 Used to configure the MET tool GenVxMask to define and generate masking regions.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 Configuration
 -------------
 
@@ -2114,6 +2192,12 @@ index files and other inputs that are required to run the tool and substitutes
 values into template configuration files that are read by the tracker.
 Relevant output files are renamed based on user configuration.
 See :ref:`external-components-gfdl-tracker` for more information.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -3408,6 +3492,14 @@ passed to grid_diag:
   read from each file. If a file matches more than one template, it is only
   included once.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the :ref:`field information tags
+<filename_template_tags_field>`, such as fcst_name and fcst_level, which can be
+used in the input and output templates. The values come from the first field.
+
 METplus Configuration
 ---------------------
 
@@ -3634,6 +3726,23 @@ Description
 -----------
 
 Used to configure the MET tool grid_stat.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`GRID_STAT_OUTPUT_PREFIX`, and :term:`GRID_STAT_CONFIG_FILE`. If
+  :term:`GRID_STAT_ONCE_PER_FIELD` is False, the values come from the first
+  field.
+* **level** can be used in :term:`FCST_GRID_STAT_INPUT_TEMPLATE` and
+  :term:`OBS_GRID_STAT_INPUT_TEMPLATE`. It is set from the forecast field level
+  in the forecast template and from the observation field level in the
+  observation template. See :ref:`filename_template_tags_field` for how the
+  value is set.
 
 METplus Configuration
 ---------------------
@@ -4586,6 +4695,12 @@ Description
 
 Used to configure the MET tool ioda2nc
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -4885,6 +5000,12 @@ Description
 
 Used to configure the MET tool madis2nc
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -5008,6 +5129,12 @@ Description
 
 Used to call the met_db_load.py script from dtcenter/METdataio to load MET
 output into a METviewer database.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -5239,6 +5366,21 @@ Description
 -----------
 
 Used to configure the MET Method for Object-based Diagnostic Evaluation tool mode.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`MODE_OUTPUT_PREFIX`, and :term:`MODE_CONFIG_FILE`. If more than one
+  field is processed, the values come from the first field.
+* **level** can be used in :term:`FCST_MODE_INPUT_TEMPLATE` and
+  :term:`OBS_MODE_INPUT_TEMPLATE`. It is set from the forecast field level in
+  the forecast template and from the observation field level in the observation
+  template. See :ref:`filename_template_tags_field` for how the value is set.
 
 METplus Configuration
 ---------------------
@@ -6118,6 +6260,20 @@ Description
 
 Used to configure the MET MODE Time Domain tool mtd.  This tool follows objects through time and can also be used to track objects.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in :term:`FCST_MTD_INPUT_TEMPLATE` and
+  :term:`OBS_MTD_INPUT_TEMPLATE`.
+* **level** can be used in :term:`FCST_MTD_INPUT_TEMPLATE` and
+  :term:`OBS_MTD_INPUT_TEMPLATE`. It is set from the forecast field level in
+  the forecast template and from the observation field level in the observation
+  template. See :ref:`filename_template_tags_field` for how the value is set.
+
 METplus Configuration
 ---------------------
 
@@ -6427,6 +6583,16 @@ Description
 The PairStat wrapper is a Python script that encapsulates the MET
 pair_stat tool.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the :ref:`field information tags
+<filename_template_tags_field>`, such as fcst_name and obs_level. The field
+information tags can be used in the input and output templates and
+:term:`PAIR_STAT_CONFIG_FILE`. If :term:`PAIR_STAT_ONCE_PER_FIELD` is False,
+the values come from the first field.
+
 Configuration
 -------------
 
@@ -6439,6 +6605,7 @@ Configuration
 | :term:`PAIR_STAT_FORMAT`
 | :term:`PAIR_STAT_OFFSETS`
 | :term:`PAIR_STAT_CONFIG_FILE`
+| :term:`PAIR_STAT_ONCE_PER_FIELD`
 | :term:`MODEL`
 | :term:`PAIR_STAT_DESC`
 | :term:`PAIR_STAT_FCST_LEAD`
@@ -7514,6 +7681,12 @@ Description
 The PB2NC wrapper is a Python script that encapsulates the behavior of
 the MET pb2nc tool to convert prepBUFR files into netCDF.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -7852,6 +8025,20 @@ The output path is controlled by
 will automatically be added to the end of the command.
 
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* **level**: Accumulation in seconds. In the input templates, it is the
+  accumulation of the input file being searched for. In the output template and
+  other settings, it is the accumulation of the output data. Format it like a
+  forecast lead, for example, {level?fmt=%2H}.
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and fcst_level, can be used in the output templates and the command
+  line settings, such as :term:`FCST_PCP_COMBINE_COMMAND`.
+
 METplus Configuration
 ---------------------
 
@@ -7961,6 +8148,12 @@ plot_data_plane tool. It provides the infrastructure to read in any input that
 MET can read and plot them. This tool is often used to verify that the data
 is mapped to the correct grid location.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 Configuration
 -------------
 
@@ -7997,6 +8190,12 @@ Description
 The PlotPointObs wrapper is a Python script that encapsulates the MET
 plot_point_obs tool. It provides the infrastructure to read in any input that
 MET can read and plot them.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 Configuration
 -------------
@@ -8409,6 +8608,12 @@ The Point2Grid wrapper is a Python script that encapsulates the MET
 point2grid tool. It provides the infrastructure to read in point observations
 and place them on a grid
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -8579,6 +8784,23 @@ point_stat tool. It provides the infrastructure to read in gridded model
 data and netCDF point observation data to perform grid-to-point
 (grid-to-obs) verification.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`POINT_STAT_OUTPUT_PREFIX`, and :term:`POINT_STAT_CONFIG_FILE`. If
+  :term:`POINT_STAT_ONCE_PER_FIELD` is False, the values come from the first
+  field.
+* **level** can be used in :term:`FCST_POINT_STAT_INPUT_TEMPLATE` and
+  :term:`OBS_POINT_STAT_INPUT_TEMPLATE`. It is set from the forecast field
+  level in the forecast template and from the observation field level in the
+  observation template. See :ref:`filename_template_tags_field` for how the
+  value is set.
+
 Configuration
 -------------
 
@@ -8589,6 +8811,7 @@ Configuration
 | :term:`OBS_POINT_STAT_INPUT_TEMPLATE`
 | :term:`POINT_STAT_VERIFICATION_MASK_TEMPLATE`
 | :term:`POINT_STAT_OUTPUT_PREFIX`
+| :term:`POINT_STAT_ONCE_PER_FIELD`
 | :term:`LOG_POINT_STAT_VERBOSITY`
 | :term:`POINT_STAT_OFFSETS`
 | :term:`FCST_POINT_STAT_INPUT_DATATYPE`
@@ -9659,6 +9882,12 @@ Description
 
 Used to configure the PyEmbedIngest wrapper that runs RegridDataPlane to convert data using python embedding scripts into NetCDF so it can be read by the MET tools.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -9692,6 +9921,18 @@ Description
 -----------
 
 Used to configure the MET tool regrid_data_plane which can be used to change projections of a grid with user configurable interpolation choices.  It can also be used to convert GRIB1 and GRIB2 files into netcdf files if desired.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags, which can
+be used in the input and output templates.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level.
+* **level**: Field level of the current field. See
+  :ref:`filename_template_tags_field` for how the value is set.
 
 METplus Configuration
 ---------------------
@@ -9746,6 +9987,12 @@ Description
 -----------
 
 Used to configure the MET tool RMW-Analysis.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -10141,6 +10388,32 @@ Images of the output data can also optionally be generated as well as animated
 gif images (See
 :term:`SERIES_ANALYSIS_GENERATE_PLOTS` and
 :term:`SERIES_ANALYSIS_GENERATE_ANIMATIONS`)
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* **storm_id**: Storm ID being processed if
+  :term:`SERIES_ANALYSIS_RUN_ONCE_PER_STORM_ID` is True. Can be used in the
+  input and output templates. In the output templates, *all_storms* is used if
+  all storms are processed together.
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the output templates. The values come
+  from the first field.
+
+When :term:`SERIES_ANALYSIS_GENERATE_PLOTS` is True, the following tags can
+also be used in the plot settings, such as :term:`PLOT_DATA_PLANE_TITLE`:
+
+* **stat**: Statistic being plotted.
+* **num_leads**: Number of forecast files that were processed.
+* **fcst_beg** and **fcst_end**: Smallest and largest forecast lead found in
+  the forecast files, in hours with 3 digits, such as 006. These do not accept
+  a format.
+* **nseries**: Text that shows the number of series, such as " (N = 10)", or an
+  empty string if it cannot be read.
+* The field information tags for the field being plotted.
 
 METplus Configuration
 ---------------------
@@ -10962,12 +11235,15 @@ config file to be set based on the hours and the [INIT/VALID]_[BEG/END] values.
 Additional Filename Template Tags
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The StatAnalysis wrapper supports additional tags that can be substituted into
-the input and output paths because the wrapper processes a range of time.
+The StatAnalysis wrapper processes a range of times in each run, so it
+supports a different set of tags than the
+:ref:`common filename template tags <filename_template_tags_common>`.
+These tags can be substituted into the input and output paths.
 
 The following filename template tags can be used:
 
 * model
+* obtype
 * desc
 * vx_mask
 * interp_mthd
@@ -10975,6 +11251,8 @@ The following filename template tags can be used:
 * cov_thresh
 * alpha
 * line_type
+* column
+* weight
 * fcst_var
 * obs_var
 * fcst_units
@@ -10987,8 +11265,6 @@ The following filename template tags can be used:
 * obs_valid_hour
 * fcst_init_hour
 * obs_init_hour
-* fcst_lead
-* obs_lead
 * fcst_valid_hour_beg
 * fcst_valid_hour_end
 * obs_valid_hour_beg
@@ -11036,6 +11312,8 @@ The following filename template tags can be used:
 * lead_min
 * lead_sec
 * lead_totalsec
+* now
+* today
 
 Please note that some of these items will be set to an empty string depending
 on the configuration. For example, lead_hour, lead_min, lead_sec, and
@@ -11058,6 +11336,12 @@ only if a :term:`MODEL<n>_STAT_ANALYSIS_DUMP_ROW_TEMPLATE` is set. Similarly,
 the [out_stat_file] keyword can be added to a job after the -out_stat argument
 only if a :term:`MODEL<n>_STAT_ANALYSIS_OUT_STAT_TEMPLATE` is set.
 
+
+Filename Template Tags
+----------------------
+
+This wrapper processes a range of times in each run, so it supports a different
+set of tags. See :ref:`stat-analysis-filename-template`.
 
 METplus Configuration
 ---------------------
@@ -11657,6 +11941,12 @@ Description
 
 The TC-Diag wrapper encapsulates the behavior of the MET `tc_diag <https://metplus.readthedocs.io/projects/met/en/latest/Users_Guide/tc-diag.html>`_ tool. It provides the infrastructure to compute diagnostics from model fields and tracks. It can be configured to run over a single initialization time, all of the initialization times for a given storm, or over many storms. Configuration also allows a user to select which domain(s) of the input model data to use in the diagnostics calculations, set which levels and variables will be used as well as details about the azimuth-range grid used for the calculations, and to control which output files are generated. Future functionality of the tc_diag tool, such as vortex removal, will also be configurable from this wrapper.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -12169,6 +12459,12 @@ Description
 
 The TCGen wrapper encapsulates the behavior of the MET tc_gen tool.
 The wrapper accepts track (Adeck or Bdeck) data and Genesis data.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -12856,6 +13152,30 @@ provided in the METplus tutorial), or ATCF formatted track data. If data
 is in an extra tropical cyclone (non-ATCF) format, the data is
 reformatted into an ATCF format that is recognized by MET.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* **basin** and **cyclone**: Basin and cyclone number of the storm being
+  processed. If :term:`TC_PAIRS_STORM_ID` is set, they are read from each storm
+  ID. Otherwise, the wrapper searches for BDECK files for each basin and
+  cyclone in :term:`TC_PAIRS_BASIN` and :term:`TC_PAIRS_CYCLONE`, using a
+  wildcard if they are not set, and reads the basin and cyclone from each file
+  found. In the output template, *all* is used in place of a wildcard. Can be
+  used in the ADECK, BDECK, and EDECK templates and the output template.
+* **storm_id**: Storm ID being processed if :term:`TC_PAIRS_STORM_ID` is set.
+  Can be used in the same templates as basin and cyclone.
+* **model**: Each model in :term:`TC_PAIRS_MODEL`. Can be used in the ADECK and
+  EDECK templates and :term:`TC_PAIRS_DIAG_TEMPLATE\<n\>`.
+
+If :term:`TC_PAIRS_READ_ALL_FILES` is True, the output template can use
+storm_id, basin, cyclone, model, and storm_name. Each is set to the value from
+:term:`TC_PAIRS_STORM_ID`, :term:`TC_PAIRS_BASIN`, :term:`TC_PAIRS_CYCLONE`,
+:term:`TC_PAIRS_MODEL`, or :term:`TC_PAIRS_STORM_NAME` if exactly one value is
+set, or *all* otherwise.
+
 METplus Configuration
 ---------------------
 
@@ -13279,6 +13599,12 @@ Description
 
 Used to configure the MET tool TC-RMW.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -13697,6 +14023,12 @@ Description
 -----------
 
 Used to configure the MET tool tc_stat.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -14423,6 +14755,12 @@ See :term:`USER_SCRIPT_INPUT_TEMPLATE` for more information.
 
 Note: This wrapper may be disabled upon installation to prevent security risks.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -14447,6 +14785,23 @@ Description
 -----------
 
 Used to configure the MET tool wavelet_stat.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`WAVELET_STAT_OUTPUT_PREFIX`, and :term:`WAVELET_STAT_CONFIG_FILE`. If
+  :term:`WAVELET_STAT_ONCE_PER_FIELD` is False, the values come from the first
+  field.
+* **level** can be used in :term:`FCST_WAVELET_STAT_INPUT_TEMPLATE` and
+  :term:`OBS_WAVELET_STAT_INPUT_TEMPLATE`. It is set from the forecast field
+  level in the forecast template and from the observation field level in the
+  observation template. See :ref:`filename_template_tags_field` for how the
+  value is set.
 
 METplus Configuration
 ---------------------

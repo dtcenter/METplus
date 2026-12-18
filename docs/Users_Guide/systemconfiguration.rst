@@ -1909,6 +1909,182 @@ Directory and Filename Template Info
 The METplus Wrappers use directory and filename template configuration
 variables to find the desired files for a given run.
 
+.. _filename_template_tags:
+
+Supported Filename Template Tags
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A filename template tag is a keyword in curly braces, such as
+{init?fmt=%Y%m%d%H}, that is replaced with a value for the current run.
+Filename template tags can be used in input and output directories and
+templates, and in most other configuration variables that the wrappers read
+for each run, such as output prefixes, MET configuration file paths, and the
+[user_env_vars] section.
+
+The tags described in this section are supported by most wrappers. Some
+wrappers support additional tags. The section for each wrapper in
+:ref:`python_wrappers` lists the tags that are specific to that wrapper.
+
+.. _filename_template_tags_common:
+
+Common Tags
+"""""""""""
+
+.. list-table::
+   :widths: 15 45 40
+   :header-rows: 1
+
+   * - Tag
+     - Value
+     - Example
+   * - init
+     - Initialization time.
+     - {init?fmt=%Y%m%d%H}
+   * - valid
+     - Valid time.
+     - {valid?fmt=%Y%m%d%H}
+   * - lead
+     - Forecast lead. See :ref:`filename_template_tags_lead`.
+     - {lead?fmt=%3H}
+   * - offset
+     - Time offset in seconds, read from a \*_OFFSETS variable such as
+       :term:`PB2NC_OFFSETS`. Set to 0 if offsets are not used.
+       See :ref:`templates_data_assimilation`.
+     - {offset?fmt=%2H}
+   * - da_init
+     - Data assimilation initialization time: the valid time plus the offset.
+       Equal to the valid time if offsets are not used.
+       See :ref:`templates_data_assimilation`.
+     - {da_init?fmt=%Y%m%d}
+   * - cycle
+     - Same value as da_init.
+     - {cycle?fmt=%H}
+   * - date
+     - Same value as da_init, which is the valid time if offsets are not
+       used. If the valid time is not set or is a wildcard (\*) for the
+       current run, the initialization time is used instead.
+     - {date?fmt=%Y%m}
+   * - now
+     - Clock time when METplus started. See :term:`CLOCK_TIME` and
+       :ref:`realtime-looping`.
+     - {now?fmt=%Y%m%d%H%M%S}
+   * - today
+     - Date when METplus started, as text in YYYYMMDD format. Does not
+       accept a format.
+     - {today}
+   * - custom
+     - Current item from :term:`CUSTOM_LOOP_LIST` or the wrapper-specific
+       \*_CUSTOM_LOOP_LIST. Only set if a custom loop list is set.
+       See :ref:`Custom_Looping`.
+     - {custom?fmt=%s}
+   * - instance
+     - Instance name of the current process, or an empty string if no
+       instance name was given. See :ref:`process_list_instance_names`.
+     - {instance?fmt=%s}
+   * - label
+     - Label of the forecast lead group being processed.
+       Only set when the wrapper runs once per initialization or valid time,
+       or once per forecast lead group.
+       See :ref:`grouping_forecast_leads` and :ref:`Runtime_Freq`.
+     - {label}
+
+Tags that hold a time or a time offset (init, valid, lead, offset, da_init,
+cycle, date, and now) must include a format, such as {init?fmt=%Y%m%d%H}.
+Format options for times follow the
+`Python strftime directives <https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes>`_,
+for example, %Y for a 4-digit year and %H for a 2-digit hour.
+
+Depending on the runtime frequency of the wrapper, the init, valid, and lead
+tags may be replaced with a wildcard (\*) to match many files at once.
+See :ref:`Runtime_Freq` for more information.
+
+.. _filename_template_tags_lead:
+
+Formatting Forecast Leads and Offsets
+"""""""""""""""""""""""""""""""""""""
+
+Forecast leads and offsets are formatted with the following characters:
+
+* %H for hours
+* %M for minutes
+* %S for seconds
+* %d for days
+* %s for the total number of seconds
+* %m for months and %Y for years, when the forecast lead is defined in
+  months or years
+
+When larger units are also requested, a smaller unit is reported relative to
+them. For example, a forecast lead of 30 hours formatted with %H gives 30,
+while %d%H gives 0106. The value is padded with zeros to at least 2 digits.
+Add a number to set the number of digits, for example, %3H gives 030.
+
+.. _filename_template_tags_shift_truncate:
+
+Shift and Truncate
+""""""""""""""""""
+
+Add **shift** to a tag to move a time or offset before it is formatted, for
+example, {valid?fmt=%Y%m%d?shift=-1H}. See
+:ref:`shifting_times_in_filename_templates`.
+
+Add **truncate** to a tag to round a time down to the nearest interval, for
+example, {now?fmt=%Y%m%d%H?truncate=6H}. See :ref:`realtime-looping`.
+
+Both values are in seconds unless units are given.
+See :ref:`time-interval-units`.
+
+.. _filename_template_tags_field:
+
+Field Information Tags
+""""""""""""""""""""""
+
+Wrappers that read a list of fields from the
+[FCST/OBS/BOTH]_VAR<n>_[NAME/LEVELS/THRESH/OUTPUT_NAMES] variables
+(see :ref:`Field_Info`) can substitute information about the field
+being processed:
+
+* fcst_name, fcst_level, fcst_thresh, fcst_output_name
+* obs_name, obs_level, obs_thresh, obs_output_name
+
+For example, {fcst_name} gives the forecast field name and {obs_level}
+gives the observation field level. If more than one field is processed in a
+single run of the MET tool, the values come from the first field. The section
+for each wrapper in :ref:`python_wrappers` lists whether these tags are
+supported and in which variables.
+
+Some of these wrappers also support a **level** tag. It is the number in the
+field level, treated as a number of hours so that it is formatted like a
+forecast lead. For example, a level of A06 with {level?fmt=%2H} gives 06.
+A letter at the start of the level is removed, and a level that is a range,
+such as P500-850, or is not a number gives 0. The RegridDataPlane wrapper
+does not fall back to 0 in its output template, so use a numeric level when
+the level tag is used there.
+
+.. _filename_template_tags_wrappers:
+
+Wrapper-Specific Tags
+"""""""""""""""""""""
+
+The following wrappers support additional tags. See the section for each
+wrapper for details.
+
+* :ref:`ensemble_stat_wrapper`: field information, level
+* :ref:`extract_tiles_wrapper`: field information, level, storm_id, amodel
+* :ref:`grid_diag_wrapper`: field information
+* :ref:`grid_stat_wrapper`: field information, level
+* :ref:`mode_wrapper`: field information, level
+* :ref:`mtd_wrapper`: field information, level
+* :ref:`pair_stat_wrapper`: field information
+* :ref:`pcp_combine_wrapper`: field information, level
+* :ref:`point_stat_wrapper`: field information, level
+* :ref:`regrid_data_plane_wrapper`: field information, level
+* :ref:`series_analysis_wrapper`: field information, storm_id, and tags
+  for generating plots
+* :ref:`stat_analysis_wrapper`: many tags, see
+  :ref:`stat-analysis-filename-template`
+* :ref:`tc_pairs_wrapper`: basin, cyclone, storm_id, model, storm_name
+* :ref:`wavelet_stat_wrapper`: field information, level
+
 Using Templates to find Observation Data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -1943,9 +2119,8 @@ observation input data to grid_stat will be:
 |
 
 The 'init' and 'valid' are keywords used to denote initialization and
-valid times respectively. Other keywords that are supported include 'lead',
-'offset', 'da_init', and 'cycle' which can all be used to find forecast
-data and data assimilation data depending on the task.
+valid times respectively. See :ref:`filename_template_tags` for the full list
+of supported keywords.
 
 Using Templates to find Forecast Data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -1981,6 +2156,8 @@ METplus Wrappers will look for the following forecast file:
 |   /my/path/to/grid_stat/input/fcst/20190201/g_000000/f_00010800.ext
 |
 
+.. _templates_data_assimilation:
+
 Using Templates to find Data Assimilation Data
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -2010,6 +2187,8 @@ file exists:
 
 |   /my/path/to/prepbufr/prefix.20190201_15_off03.ext
 |
+
+.. _shifting_times_in_filename_templates:
 
 Shifting Times in Filename Templates
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

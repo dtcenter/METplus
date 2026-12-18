@@ -2019,9 +2019,19 @@ METplus Configuration Glossary
      | *Used by:*  GridStat
 
    GRID_STAT_ONCE_PER_FIELD
-     True/False. If True, grid_stat will run once to process all name/level/threshold combinations specified. If False, it will run once for each name/level. Some cases require this to be set to False, for example processing probabilistic forecasts or precipitation accumulations.
+     True/False. If True, grid_stat will run once for each name/level. If False (default), it will run once to process all name/level/threshold combinations specified. Some cases require this to be set to True, for example processing probabilistic forecasts or precipitation accumulations.
 
      | *Used by:*  GridStat
+
+   POINT_STAT_ONCE_PER_FIELD
+     True/False. If True, point_stat will run once for each name/level. If False (default), it will run once to process all name/level/threshold combinations specified.
+
+     | *Used by:*  PointStat
+
+   PAIR_STAT_ONCE_PER_FIELD
+     True/False. If True, pair_stat will run once for each name/level. If False (default), it will run once to process all name/level/threshold combinations specified.
+
+     | *Used by:*  PairStat
 
    GRID_STAT_NEIGHBORHOOD_WIDTH
      Sets the neighborhood width used by GridStat. See `MET User's Guide <https://dtcenter.org/software-tools/model-evaluation-tools-met/documentation>`_ for more information.
@@ -11405,8 +11415,9 @@ METplus Configuration Glossary
      | *Used by:*  WaveletStat
 
    WAVELET_STAT_ONCE_PER_FIELD
-     True/False. If True, wavelet_stat will run once to process all name/level/threshold combinations specified.
-     If False, it will run once for each name/level. Some cases require this to be set to False,
+     True/False. If True, wavelet_stat will run once for each name/level.
+     If False (default), it will run once to process all name/level/threshold combinations specified.
+     Some cases require this to be set to True,
      for example processing probabilistic forecasts or precipitation accumulations.
 
      | *Used by:*  WaveletStat
@@ -15684,7 +15695,11 @@ METplus Configuration Glossary
      | *Used by:* WaveletStat
 
    EXIT_IF_WARN
-     Immediately exit METplus run when a warning message is encountered.
+     Immediately exit METplus run when METplus logs a warning message.
+     The run stops and reports an error.
+     Only warnings logged by METplus are checked.
+     Warnings in the output of the MET tools are not checked and do not
+     cause the run to exit.
 
      | *Used by:* All
 
