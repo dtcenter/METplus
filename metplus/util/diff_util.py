@@ -38,6 +38,12 @@ if os.environ.get('METPLUS_DIFF_SKIP_KEYWORDS'):
 ROUNDING_OVERRIDES = {
 }
 
+if os.environ.get('METPLUS_DIFF_ROUNDING_OVERRIDES'):
+    overrides = [item.strip() for item in os.environ['METPLUS_DIFF_ROUNDING_OVERRIDES'].split(',')]
+    for override in overrides:
+        keyword, precision = override.split(':')
+        ROUNDING_OVERRIDES[keyword] = int(precision)
+
 # file extensions to skip
 # these will be reported as a successful diff test
 # override this to skip files that have any of the extensions
@@ -206,6 +212,11 @@ def _check_for_new_output(debug: bool, diff_files: list[Any], dir_a, dir_b) -> i
         filepath_a = filepath_b.replace(dir_b, dir_a)
         if os.path.exists(filepath_a):
             continue
+
+        # skip files that are configured to be skipped
+        if _should_skip_file(filepath_a, filepath_b, debug):
+            continue
+
         # check if missing file is actually diff file that was generated
         diff_list = [item[3] for item in diff_files]
         if filepath_b in diff_list:
@@ -826,8 +837,23 @@ def diff_text_lines(lines_a, lines_b, dir_a=None, dir_b=None,
         if compare_a == compare_b:
             continue
 
+        # check for TC-Stat and Stat-Analysis output data
+        is_analysis_data = compare_a.startswith(
+                               ('SUMMARY',
+                                'PROBRIRW', 'RIRW',
+                                'AGGR_WDIR', 'ROW_MEAN_WDIR',
+                                'SS_INDEX', 'GO_INDEX', 'CBS_INDEX',
+                                'FHO', 'CTC', 'CTS', 'ECLV',
+                                'MCTC', 'MCTS',
+                                'SL1L2', 'SAL1L2', 'CNT',
+                                'VL1L2', 'VAL1L2', 'VCNT', 'WDIR',
+                                'PCT', 'PSTD', 'PJC', 'PRC',
+                                'NBRCTC', 'NBRCTS', 'NBRCNT',
+                                'RHIST', 'PHIST', 'RELP', 'SSVAR', 'ECNT',
+                                'RPS', 'GRAD', 'ISC', 'SEEPS'))
+
         # if the diff is in a stat file, ignore the version number
-        if is_stat_file:
+        if is_stat_file or is_analysis_data:
             details += '\nComparing stat files'
             success, message = _diff_stat_line(compare_a, compare_b, header=header)
             if not success:
@@ -1120,16 +1146,15 @@ def _copy_to_diff_dir(file_path, data_type, input_dir, output_dir):
     @param output_dir directory to copy file to
     @returns True if success, False if there was a problem copying the file
     """
-    # replace data dir with diff directory
-    diff_out = file_path.replace(input_dir, output_dir)
+    # get path relative to data dir, which also prevents writing files
+    # outside of the output directory
+    rel_path = os.path.relpath(file_path, input_dir)
+    if rel_path == os.pardir or rel_path.startswith(os.pardir + os.sep):
+        print(f'Could not copy file. {file_path} is not under {input_dir}')
+        return False
 
-    # add data type identifier to filename before extension
-    # if data is not difference output
-    if data_type == 'diff':
-        output_path = diff_out
-    else:
-        output_path, extension = os.path.splitext(diff_out)
-        output_path = f'{output_path}_{data_type}{extension}'
+    # put file under output directory and data type subdirectory
+    output_path = os.path.join(output_dir, data_type, rel_path)
 
     # create output directory if it doesn't exist
     if not os.path.exists(os.path.dirname(output_path)):

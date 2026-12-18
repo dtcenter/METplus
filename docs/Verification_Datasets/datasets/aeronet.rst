@@ -26,7 +26,7 @@ Location of data
   Main url: https://aeronet.gsfc.nasa.gov/cgi-bin/bamgomas_interactive
    
 Access restrictions
-  Most data is avialable with no restrictions. For more information:
+  Most data is available with no restrictions. For more information:
   https://aeronet.gsfc.nasa.gov/new_web/data.html
 
 Spatial resolution, grid, or coverage
@@ -46,7 +46,7 @@ Variables available
 
 METplus Use Cases
   Link to
-  `METplus Use Cases <https://metplus.readthedocs.io/en/develop/search.html?q=VxData%26%26UseCase&check_keywords=yes&area=default>`_
+  `METplus Use Cases <https://metplus.readthedocs.io/en/develop/search.html?q=VxDataAERONET&check_keywords=yes&area=default>`_
   for this dataset.
 
 Keywords

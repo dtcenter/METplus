@@ -11,7 +11,7 @@ Description
   Note: METAR data is also available via other sources (e.g., NCEP prepbufr files); METAR data from MADIS allows for verification over CONUS and OCONUS.
 
 Recommended use
-  METAR data are commonly used for near-surface verification of standard meteorological variables, such as temperatures, dew point temperature, wind speed, visibility, and precipitation, and precipitation type.
+  METAR data are commonly used for near-surface verification of standard meteorological variables, such as temperatures, dew point temperature, wind speed, visibility, precipitation, and precipitation type.
 
 File format
   NetCDF
@@ -41,7 +41,7 @@ Variables available
 
 METplus Use Cases
   Link to
-  `METplus Use Cases <https://metplus.readthedocs.io/en/develop/search.html?q=VxData%26%26UseCase&check_keywords=yes&area=default>`_
+  `METplus Use Cases <https://metplus.readthedocs.io/en/develop/search.html?q=VxDataMADIS&check_keywords=yes&area=default>`_
   for this dataset.
 
 Keywords

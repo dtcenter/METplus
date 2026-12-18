@@ -12,6 +12,7 @@ Output Files: N/A
 import os
 import re
 import logging
+import threading
 from datetime import datetime, timezone
 import time
 import shutil
@@ -19,15 +20,15 @@ from configparser import ConfigParser, NoOptionError
 from pathlib import Path
 import uuid
 
-from metplus.produtil.config import ProdConfig
-
 from .constants import RUNTIME_CONFS, MISSING_DATA_VALUE
+from .exceptions import MPWarningError, ConfigReferenceError
 from .string_template_substitution import do_string_sub
 from .string_manip import getlist, remove_quotes
 from .string_manip import validate_thresholds, find_indices_in_config_section
 from .system_util import mkdir_p
 from .config_util import is_loop_by_init
 from .config_validate import validate_field_info_configs
+from .. import get_metplus_version
 
 """!Creates the initial METplus directory structure,
 loads information into each job.
@@ -37,10 +38,9 @@ first METplus job via the metplus.config_metplus.launch().
 The launch() function does more than just create the conf file though.
 It creates several initial files and  directories
 
-The METplusConfig class is used in place of a produtil.config.ProdConfig
-throughout the METplus system.  It can be used as a drop-in replacement
-for a produtil.config.ProdConfig, but has additional features needed to
-support initial creation of the METplus system.
+The METplusConfig class extends a METplus-native configuration base class
+to provide additional features needed to support initial creation of the
+METplus system.
 """
 
 '''!@var __all__
@@ -80,8 +80,37 @@ OLD_BASE_CONFS = [
     'metplus_logging.conf'
 ]
 
+# used to indicate that a config variable was not found in the config object
+_NOT_FOUND = object()
+
+# max depth of recursion for variable substitution to prevent infinite loops
+_MAX_INTERP_DEPTH = 10
+
+# name of a METplus config variable that can be referenced as {NAME} in the
+# value of another config variable. Config variable names are uppercase.
+# Filename template tags, e.g. {init?fmt=%Y}, {lead?fmt=%3H}, {custom},
+# {basin}, {level}, are lowercase or contain ?, so they do not match and are
+# left for do_string_sub to fill in later.
+_CONFIG_VAR_NAME_REGEX = re.compile(r'[A-Z][A-Z0-9_]*')
+
+# prefix of config variables that the wrappers set while they run, e.g.
+# CURRENT_FCST_NAME. A value that references one can be read before it is
+# set, e.g. *_OUTPUT_PREFIX when a wrapper is created, so the reference is
+# left in place until then instead of being reported as undefined.
+_RUNTIME_CONFIG_VAR_PREFIX = 'CURRENT_'
+
 # set all loggers to use UTC
 logging.Formatter.converter = time.gmtime
+
+# logging handler for exiting on warnings if EXIT_IF_WARN is True
+class ExitOnWarningHandler(logging.Handler):
+    def __init__(self):
+        super().__init__(level=logging.WARNING)
+
+    def emit(self, record):
+        if record.levelno == logging.WARNING:
+            self.format(record)
+            raise MPWarningError()
 
 
 def setup(args, base_confs=None):
@@ -268,6 +297,15 @@ def launch(config_list):
     with open(final_conf, 'wt') as file_handle:
         config.write(file_handle)
 
+    # warn if using a development version. This must occur before the
+    # EXIT_IF_WARN handler is added so it does not cause the run to exit
+    _warn_if_dev_version(config.logger)
+
+    # add warning handler to exit when a warning occurs if EXIT_IF_WARN is True
+    if config.getbool('config', 'EXIT_IF_WARN', False):
+        warning_handler = ExitOnWarningHandler()
+        config.logger.addHandler(warning_handler)
+
     return config
 
 
@@ -315,6 +353,31 @@ def _set_logvars(config):
 
     # set LOG_METPLUS with timestamp substituted
     config.set('config', 'LOG_METPLUS', metplus_log)
+
+
+def _warn_if_dev_version(logger, version=None):
+    """!Log a warning if the METplus version is a development version, which
+    is indicated by a version number that ends with -dev, e.g. 13.0.0-rc1-dev
+    is development towards 13.0.0-rc1.
+
+        @param logger logger to write the warning
+        @param version METplus version number to check. Reads from
+         metplus/VERSION if not set (None)
+        @returns True if version is a development version, False otherwise
+    """
+    if version is None:
+        version = get_metplus_version()
+
+    if not version.endswith('-dev'):
+        return False
+
+    release = version.removesuffix('-dev')
+    logger.warning(f'Running a development version of METplus (v{version}) '
+                   f'that is working towards the v{release} release. '
+                   'Development versions may contain incomplete or '
+                   'untested features and should not be used for '
+                   'production.')
+    return True
 
 
 def get_logger(config):
@@ -434,7 +497,7 @@ def replace_config_from_section(config, section, required=True):
     return new_config
 
 
-class METplusConfig(ProdConfig):
+class METplusConfig(object):
     """! Configuration class to store configuration values read from
     METplus config files.
     """
@@ -454,12 +517,16 @@ class METplusConfig(ProdConfig):
         @param run_id 8 character identifier for the run or None if ID should
         be created. Defaults to None.
         """
+        self._lock = threading.RLock()
         # set interpolation to None so you can supply filename template
         # that contain % to config.set
-        conf = ConfigParser(strict=False,
+        self._conf = ConfigParser(strict=False,
                             inline_comment_prefixes=(';',),
                             interpolation=None) if (conf is None) else conf
-        super().__init__(conf)
+        self._conf.optionxform = str
+        if not self._conf.has_section("config"):
+            self._conf.add_section("config")
+
         self._cycle = None
         self.run_id = run_id if run_id else str(uuid.uuid4())[0:8]
         # if run ID is specified, this is a copy of a config
@@ -475,6 +542,13 @@ class METplusConfig(ProdConfig):
         # add section to hold environment variables defined by the user
         self.add_section('user_env_vars')
 
+    def __enter__(self):
+        self._lock.acquire()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self._lock.release()
+
     def __del__(self):
         """!When object is deleted, close and remove all log handlers"""
         # do not close log handlers if this is a copied config object
@@ -485,9 +559,69 @@ class METplusConfig(ProdConfig):
             self.logger.removeHandler(handler)
             handler.close()
 
+    def read(self, source):
+        with self:
+            self._conf.read(source)
+        return self
+
+    def write(self, fileobject):
+        with self:
+            self._conf.write(fileobject)
+
+    def add_section(self, sec):
+        with self:
+            if not self._conf.has_section(sec):
+                self._conf.add_section(sec)
+        return self
+
+    def has_section(self, sec):
+        with self:
+            return self._conf.has_section(sec)
+
+    def has_option(self, sec, opt):
+        with self:
+            return self._conf.has_option(sec, opt)
+
+    def keys(self, sec):
+        with self:
+            return list(self._conf.options(sec))
+
+    def sections(self):
+        with self:
+            return self._conf.sections()
+
+    def set(self, section, key, value):
+        with self:
+            section = str(section)
+            if not self._conf.has_section(section):
+                self._conf.add_section(section)
+            self._conf.set(section, str(key), str(value))
+
+    def get(self, sec, opt, default=None):
+        return self.getstr(sec, opt, default=default)
+
+    def items(self, sec):
+        with self:
+            result = []
+            for opt in self._conf.options(sec):
+                result.append((opt, self.getstr(sec, opt)))
+            return result
+
+    def __getitem__(self, arg):
+        with self:
+            if isinstance(arg, str):
+                return dict(self.items(arg))
+            if isinstance(arg, (list, tuple)):
+                if len(arg) == 1:
+                    return dict(self.items(arg[0]))
+                if len(arg) == 2:
+                    return self.get(arg[0], arg[1])
+                if len(arg) == 3:
+                    return self.get(arg[0], arg[1], default=arg[2])
+        return NotImplemented
+
     def log(self, sublog=None):
-        """! Overrides method in ProdConfig
-        If the sublog argument is
+        """!If the sublog argument is
         provided, then the logger will be under that subdomain of the
         "metplus" logging domain.  Otherwise, this METplusConfig's logger
         (usually the "metplus" domain) is returned.
@@ -510,7 +644,7 @@ class METplusConfig(ProdConfig):
             for key in all_configs:
                 self.set('config',
                          key,
-                         super().getraw(section, key))
+                         self._getraw_nosub(section, key))
 
             self._conf.remove_section(section)
 
@@ -533,7 +667,7 @@ class METplusConfig(ProdConfig):
                 continue
 
             # add conf to [runtime] section
-            self.set(to_section, key, super().getraw(from_section, key))
+            self.set(to_section, key, self._getraw_nosub(from_section, key))
 
             # remove conf from [config] section
             self._conf.remove_option(from_section, key)
@@ -547,8 +681,191 @@ class METplusConfig(ProdConfig):
             if self.has_option('config', current_var):
                 self._conf.remove_option('config', current_var)
 
+    def _substitute_raw_template(self, sec, in_template, default='', count=0,
+                                 keep_double_slash=False, extra_vars=None,
+                                 chain=()):
+        """!Apply METplus variable substitution to a raw template string.
+        Replace each {KEY} where KEY is a key of extra_vars with its value,
+        each {NAME} where NAME is a METplus config variable with its value,
+        and each {ENV[NAME]} with the value of environment variable NAME.
+        Leave filename template tags, e.g. {init?fmt=%Y} or {custom}, for
+        do_string_sub to fill in later.
+
+        @param sec section of the config to look for referenced variables
+         before looking in the [config] section
+        @param in_template string to substitute values into
+        @param default value passed to getraw for referenced variables
+        @param count number of levels of recursion, to prevent infinite
+         recursion
+        @param keep_double_slash if True, do not replace // with /
+        @param extra_vars dictionary of values to substitute that take
+         precedence over config variables at every level of recursion
+        @param chain tuple of (section, name) of the config variables being
+         resolved, outermost first. The last one contains in_template. Used
+         to report the item that contains a reference that cannot be resolved
+         and to detect circular references.
+        @returns string with values substituted
+        @raises ConfigReferenceError if an environment variable that is not
+         set, an uppercase name that is not a config variable and does not
+         start with CURRENT_, or a malformed {ENV[...]} is referenced, or if
+         a reference is circular
+        """
+        if count >= _MAX_INTERP_DEPTH:
+            self.logger.error("Could not resolve getraw - check for circular "
+                              "references in METplus configuration variables")
+            return ''
+
+        match_list = re.findall(r'\{([^}{]*)\}', in_template)
+        for var_name in match_list:
+            value = self._get_reference_value(sec, var_name, in_template,
+                                              default, count,
+                                              keep_double_slash, extra_vars,
+                                              chain)
+            if value is None:
+                continue
+            in_template = in_template.replace(f"{{{var_name}}}", value)
+
+        if not keep_double_slash:
+            in_template = in_template.replace('//', '/')
+
+        return in_template
+
+    def _get_reference_value(self, sec, var_name, in_template, default,
+                             count, keep_double_slash, extra_vars, chain):
+        """!Get the value to substitute for a {var_name} reference found in
+        in_template. See _substitute_raw_template for the arguments.
+
+        @returns value to substitute, or None to leave {var_name} in place,
+         e.g. for a filename template tag
+        @raises ConfigReferenceError if the reference cannot be resolved
+        """
+        if extra_vars and var_name in extra_vars:
+            return str(extra_vars[var_name])
+
+        for var_sec in (sec, 'config'):
+            if not self.has_option(var_sec, var_name):
+                continue
+
+            key = (var_sec, var_name)
+            if key in chain:
+                cycle = chain[chain.index(key):] + (key,)
+                raise ConfigReferenceError(
+                    'Circular reference in METplus configuration variables: '
+                    + ' -> '.join(f'[{s}] {n}' for s, n in cycle)
+                )
+            return self._getraw(var_sec, var_name, default, count+1,
+                                sub_vars=True,
+                                keep_double_slash=keep_double_slash,
+                                extra_vars=extra_vars,
+                                chain=chain + (key,))
+
+        if var_name.startswith('ENV['):
+            return self._get_env_var_value(var_name, in_template, chain)
+
+        # an uppercase name is a reference to a config variable unless it is
+        # set while the wrappers run or every occurrence is written ${NAME},
+        # which is left for MET or the shell
+        if (_CONFIG_VAR_NAME_REGEX.fullmatch(var_name) and
+                not var_name.startswith(_RUNTIME_CONFIG_VAR_PREFIX) and
+                re.search(rf'(?<!\$)\{{{var_name}\}}', in_template)):
+            raise ConfigReferenceError(
+                f'{self._describe_item(chain, in_template)} references '
+                f'{{{var_name}}}, but {var_name} is not a defined METplus '
+                'configuration variable'
+            )
+
+        return None
+
+    def _get_env_var_value(self, var_name, in_template, chain):
+        """!Get the value of the environment variable referenced by
+        {ENV[NAME]}.
+
+        @param var_name text between the curly braces, e.g. ENV[NAME]
+        @param in_template string containing the reference
+        @param chain tuple of (section, name) of the config variables being
+         resolved, outermost first. See _substitute_raw_template.
+        @returns value of the environment variable
+        @raises ConfigReferenceError if the reference is malformed or the
+         environment variable is not set
+        """
+        env_name = var_name[4:-1] if var_name.endswith(']') else ''
+        if not env_name:
+            raise ConfigReferenceError(
+                f'{self._describe_item(chain, in_template)} contains '
+                'malformed environment variable reference '
+                f'{{{var_name}}}. Use {{ENV[NAME]}} to reference '
+                'environment variable NAME'
+            )
+        value = os.environ.get(env_name)
+        if value is None:
+            raise ConfigReferenceError(
+                f'{self._describe_item(chain, in_template)} references '
+                f'environment variable {env_name} as {{{var_name}}}, '
+                'but it is not set in the environment'
+            )
+        return value
+
+    @staticmethod
+    def _describe_item(chain, in_template):
+        """!Describe the config item that contains a reference for an
+        error message, e.g. "[config] OUTPUT_BASE (read through [config]
+        LOG_DIR)".
+
+        @param chain tuple of (section, name) of the config variables being
+         resolved, outermost first
+        @param in_template string containing the reference, used if chain
+         is empty
+        @returns description of the item
+        """
+        if not chain:
+            return f"Value '{in_template}'"
+
+        item_sec, item_name = chain[-1]
+        desc = f'[{item_sec}] {item_name}'
+        if len(chain) > 1:
+            desc += (' (read through '
+                     + ' -> '.join(f'[{s}] {n}' for s, n in chain[:-1]) + ')')
+        return desc
+
+    def _get_existing_option_value(self, sec, name):
+        """Return the section the option was found in and its raw value,
+        looking in [config] if it is not found in sec,
+        or raise NoOptionError."""
+        if self.has_option(sec, name):
+            return sec, self._getraw_nosub(sec, name)
+        if sec != 'config' and self.has_option('config', name):
+            return 'config', self._getraw_nosub('config', name)
+        raise NoOptionError(name, sec)
+
+    def strinterp(self, sec, string, **kwargs):
+        """Apply METplus substitution rules to an arbitrary input string."""
+        if not isinstance(string, str):
+            raise TypeError('strinterp requires string input')
+
+        if sec in self.OLD_SECTIONS:
+            sec = 'config'
+
+        return self._substitute_raw_template(sec,
+                                             string,
+                                             keep_double_slash=True,
+                                             extra_vars=kwargs)
+
+    def _getraw_nosub(self, sec, opt, default=None):
+        """!Get raw text from config without any variable substitution.
+        Used to get/move raw values so they can still be substituted later.
+         If the option is not found, return the default value if specified, otherwise raise NoOptionError.
+        """
+        try:
+            with self:
+                return self._conf.get(sec, opt, raw=True)
+        except NoOptionError:
+            if default is not None:
+                return default
+            raise
+
     # override get methods to perform additional error checking
-    def getraw(self, sec, opt, default='', count=0, sub_vars=True, keep_double_slash=False):
+    def getraw(self, sec, opt, default='', count=0, sub_vars=True,
+               keep_double_slash=False, extra_vars=None):
         """ parse parameter and replace any existing parameters
             referenced with the value (looking in same section, then
             config, dir, and os environment)
@@ -560,20 +877,32 @@ class METplusConfig(ProdConfig):
             @param count Counter used to stop recursion to prevent infinite
             @param sub_vars If False, skip string template substitution,
              defaults to True
+            @param keep_double_slash If True, do not replace // with /
+            @param extra_vars dictionary of values to substitute that take
+             precedence over config variables at every level of recursion
             @returns Raw string or empty string if function calls itself too
              many times
+            @raises ConfigReferenceError if the value references a variable
+             that cannot be resolved. See _substitute_raw_template.
         """
-        if count >= 10:
-            self.logger.error("Could not resolve getraw - check for circular "
-                              "references in METplus configuration variables")
-            return ''
-
         # if requested section is in the list of sections that are no longer
         # used, look in the [config] section for the variable
         if sec in self.OLD_SECTIONS:
             sec = 'config'
 
-        in_template = super().getraw(sec, opt, '')
+        return self._getraw(sec, opt, default, count, sub_vars=sub_vars,
+                            keep_double_slash=keep_double_slash,
+                            extra_vars=extra_vars, chain=((sec, opt),))
+
+    def _getraw(self, sec, opt, default, count, sub_vars, keep_double_slash,
+                extra_vars, chain):
+        """!Helper for getraw. See getraw for the arguments.
+
+        @param chain tuple of (section, name) of the config variables being
+         resolved, outermost first, ending with (sec, opt). See
+         _substitute_raw_template.
+        """
+        in_template = self._getraw_nosub(sec, opt, '')
         # if default is set but variable was not, set variable to default value
         if not in_template and default:
             self.check_default(sec, opt, default)
@@ -583,32 +912,13 @@ class METplusConfig(ProdConfig):
         if not sub_vars:
             return in_template
 
-        # get inner-most tags that could potentially be other variables
-        match_list = re.findall(r'\{([^}{]*)\}', in_template)
-        for var_name in match_list:
-            # check if each tag is an existing METplus config variable
-            if self.has_option(sec, var_name):
-                value = self.getraw(sec, var_name, default, count+1, keep_double_slash=keep_double_slash)
-            elif self.has_option('config', var_name):
-                value = self.getraw('config', var_name, default, count+1, keep_double_slash=keep_double_slash)
-            elif var_name.startswith('ENV'):
-                # if environment variable, ENV[nameofvar], get nameofvar
-                value = os.environ.get(var_name[4:-1])
-            else:
-                value = None
-
-            if value is None:
-                continue
-            in_template = in_template.replace(f"{{{var_name}}}", value)
-
-        # Replace double slash with single slash because MET config files fail
-        # when they encounter double slash. This is a GitHub issue MET #1277
-        # This fix will prevent using URLs with https:// so the MET issue must
-        # be resolved before we can remove the replace call
-        if not keep_double_slash:
-            in_template = in_template.replace('//', '/')
-
-        return in_template
+        return self._substitute_raw_template(sec,
+                                             in_template,
+                                             default=default,
+                                             count=count,
+                                             keep_double_slash=keep_double_slash,
+                                             extra_vars=extra_vars,
+                                             chain=chain)
 
     def check_default(self, sec, name, default):
         """! helper function for get methods, report error and raise
@@ -646,8 +956,10 @@ class METplusConfig(ProdConfig):
         """! Wraps produtil exe with checks to see if option is set and if
             exe actually exists. Returns None if not found instead of exiting
         """
+        del default, morevars, taskvars
+
         try:
-            exe_path = super().getstr('config', exe_name)
+            exe_path = self.getstr('config', exe_name)
         except NoOptionError as e:
             if self.logger:
                 self.logger.error(e)
@@ -692,8 +1004,18 @@ class METplusConfig(ProdConfig):
         return dir_path
 
     def getdir_nocheck(self, dir_name, default=None):
-        return super().getstr('config', dir_name,
-                              default=default).replace('//', '/')
+        try:
+            item_sec, raw_value = (
+                self._get_existing_option_value('config', dir_name)
+            )
+            return self._substitute_raw_template(
+                'config', raw_value, keep_double_slash=False,
+                chain=((item_sec, dir_name),)
+            )
+        except NoOptionError:
+            if default is None:
+                raise
+            return default.replace('//', '/')
 
     def getstr_nocheck(self, sec, name, default=None):
         # if requested section is in the list of sections that are
@@ -701,11 +1023,19 @@ class METplusConfig(ProdConfig):
         if sec in self.OLD_SECTIONS:
             sec = 'config'
 
-        return super().getstr(sec, name, default=default).replace('//', '/')
+        try:
+            item_sec, raw_value = self._get_existing_option_value(sec, name)
+            return self._substitute_raw_template(sec,
+                                                 raw_value,
+                                                 keep_double_slash=False,
+                                                 chain=((item_sec, name),))
+        except NoOptionError:
+            if default is None:
+                raise
+            return default.replace('//', '/')
 
-    def getstr(self, sec, name, default=None, badtypeok=False, morevars=None,
-               taskvars=None):
-        """! Wraps produtil getstr. Config variable is checked with a default
+    def getstr(self, sec, name, default=None):
+        """!Config variable is checked with a default
          value of None because if the config is not set and a default is
           specified, it will just return that value.
           We want to log that a default was used and set it in the config so
@@ -719,17 +1049,16 @@ class METplusConfig(ProdConfig):
             sec = 'config'
 
         try:
-            return super().getstr(sec, name, default=None,
-                                  badtypeok=badtypeok, morevars=morevars,
-                                  taskvars=taskvars).replace('//', '/')
+            item_sec, raw_value = self._get_existing_option_value(sec, name)
+            return self._substitute_raw_template(sec, raw_value,
+                                                 chain=((item_sec, name),))
         except NoOptionError:
             # if config variable is not set
             self.check_default(sec, name, default)
             return default.replace('//', '/')
 
-    def getbool(self, sec, name, default=None, badtypeok=False, morevars=None,
-                taskvars=None):
-        """! Wraps produtil getbool. Config variable is checked with a
+    def getbool(self, sec, name, default=None):
+        """! Get boolean value from config. Config variable is checked with a
          default value of None because if the config is not set and a
          default is specified, it will just return that value.
          We want to log that a default was used and set it in the config so
@@ -743,48 +1072,43 @@ class METplusConfig(ProdConfig):
             sec = 'config'
 
         try:
-            return super().getbool(sec, name, default=None,
-                                   badtypeok=badtypeok, morevars=morevars,
-                                   taskvars=taskvars)
+            value_string = self.getstr(sec, name)
         except NoOptionError:
             # config item was not set
             self.check_default(sec, name, default)
             return default
-        except ValueError:
-            # check if it was an empty string and return default or False if so
-            value_string = super().getstr(sec, name)
-            if not value_string:
-                if default:
-                    return default
 
-                return False
+        # check if it was an empty string and return default or False if so
+        if not value_string:
+            if default:
+                return default
+            return False
 
-            # check if value is y/Y/n/N and return True/False if so
-            value_string = remove_quotes(value_string)
-            if value_string.lower() == 'y':
-                return True
-            if value_string.lower() == 'n':
-                return False
+        # check if value is y/Y/n/N and return True/False if so
+        value_string = remove_quotes(value_string)
+        if value_string.lower() == 'y':
+            return True
+        if value_string.lower() == 'n':
+            return False
 
-            # if value is not correct type, log error and return None
-            self.logger.error(f"[{sec}] {name} must be an boolean.")
-            return None
+        if value_string.lower() in ('true', '.true.', 'yes', 'on', '1', 't'):
+            return True
+        if value_string.lower() in ('false', '.false.', 'no', 'off', '0', 'f'):
+            return False
 
-    def getint(self, sec, name, default=None, badtypeok=False, morevars=None,
-               taskvars=None):
-        """!Wraps produtil getint to gracefully report if variable is not set
-            and no default value is specified
+        # if value is not correct type, log error and return None
+        self.logger.error(f"[{sec}] {name} must be a boolean.")
+        return None
+
+    def getint(self, sec, name, default=None):
+        """!Get integer value from config. Report if variable is not set and no default value is specified
             @returns Value if set, default of missing value if not set,
              None if value is an incorrect type"""
         if sec in self.OLD_SECTIONS:
             sec = 'config'
 
         try:
-            # call ProdConfig function with no default set so
-            # we can log and set the default
-            return super().getint(sec, name, default=None,
-                                  badtypeok=badtypeok, morevars=morevars,
-                                  taskvars=taskvars)
+            return int(self.getstr(sec, name))
 
         # if config variable is not set
         except NoOptionError:
@@ -797,7 +1121,7 @@ class METplusConfig(ProdConfig):
         # if invalid value
         except ValueError:
             # check if it was an empty string and return MISSING_DATA_VALUE
-            value = super().getstr(sec, name)
+            value = self.getstr(sec, name)
             if value == '':
                 return MISSING_DATA_VALUE
 
@@ -813,9 +1137,8 @@ class METplusConfig(ProdConfig):
             self.logger.error(f"[{sec}] {name} must be an integer.")
             return None
 
-    def getfloat(self, sec, name, default=None, badtypeok=False, morevars=None,
-                 taskvars=None):
-        """!Wraps produtil getint to gracefully report if variable is not set
+    def getfloat(self, sec, name, default=None):
+        """!Get float value from config. Report if variable is not set
             and no default value is specified
             @returns Value if set, default of missing value if not set,
              None if value is an incorrect type"""
@@ -823,11 +1146,7 @@ class METplusConfig(ProdConfig):
             sec = 'config'
 
         try:
-            # call ProdConfig function with no default set so
-            # we can log and set the default
-            return super().getfloat(sec, name, default=None,
-                                    badtypeok=badtypeok, morevars=morevars,
-                                    taskvars=taskvars)
+            return float(self.getstr(sec, name))
 
         # if config variable is not set
         except NoOptionError:
@@ -840,15 +1159,14 @@ class METplusConfig(ProdConfig):
         # if invalid value
         except ValueError:
             # check if it was an empty string and return MISSING_DATA_VALUE
-            if super().getstr(sec, name) == '':
+            if self.getstr(sec, name) == '':
                 return MISSING_DATA_VALUE
 
             # if value is not correct type, log error and return None
             self.logger.error(f"[{sec}] {name} must be a float.")
             return None
 
-    def getseconds(self, sec, name, default=None, badtypeok=False,
-                   morevars=None, taskvars=None):
+    def getseconds(self, sec, name, default=None):
         """!Converts time values ending in H, M, or S to seconds"""
         if sec in self.OLD_SECTIONS:
             sec = 'config'
@@ -856,9 +1174,7 @@ class METplusConfig(ProdConfig):
         try:
             # convert value to seconds
             # Valid options match format 3600, 3600S, 60M, or 1H
-            value = super().getstr(sec, name, default=None,
-                                   badtypeok=badtypeok, morevars=morevars,
-                                   taskvars=taskvars)
+            value = self.getstr(sec, name)
             regex_and_multiplier = {r'(-*)(\d+)S': 1,
                                     r'(-*)(\d+)M': 60,
                                     r'(-*)(\d+)H': 3600,
@@ -894,7 +1210,7 @@ class METplusConfig(ProdConfig):
         @returns Name of first METplus config name in list that is set in the
         METplusConfig object. None if none keys in the list are set.
         """
-        if not isinstance(mp_config, list):
+        if isinstance(mp_config, str):
             mp_configs = [mp_config]
         else:
             mp_configs = mp_config

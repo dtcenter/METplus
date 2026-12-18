@@ -61,6 +61,8 @@ class PointStatWrapper(CompareGriddedWrapper):
         'METPLUS_UGRID_MAX_DISTANCE_KM',
         'METPLUS_UGRID_COORDINATES_FILE',
         'METPLUS_POINT_WEIGHT_FLAG',
+        'METPLUS_KDE_REF_ANGLE',
+        'METPLUS_WRITE_WEIGHTS',
     ]
 
     # deprecated env vars that are no longer supported in the wrapped MET conf
@@ -130,6 +132,9 @@ class PointStatWrapper(CompareGriddedWrapper):
                                c_dict['VERBOSITY'])
         )
         c_dict['ALLOW_MULTIPLE_FILES'] = True
+        # point_stat reads a single forecast file, so use the closest file
+        # to the valid time if a file window is used
+        c_dict['FCST_ALLOW_MULTIPLE_FILES'] = False
         c_dict['SUPPORTS_FILE_LIST'] = False
 
         c_dict['OFFSETS'] = getlistint(
@@ -265,9 +270,10 @@ class PointStatWrapper(CompareGriddedWrapper):
         self.add_met_config(name='ugrid_max_distance_km', data_type='int')
         self.add_met_config(name='ugrid_coordinates_file', data_type='string')
 
-        self.add_met_config(name='point_weight_flag',
-                            data_type='string',
+        self.add_met_config(name='point_weight_flag', data_type='string',
                             extra_args={'constant': True})
+        self.add_met_config(name='kde_ref_angle', data_type='float')
+        self.add_met_config(name='write_weights', data_type='bool')
 
         if not c_dict['FCST_INPUT_TEMPLATE']:
             self.log_error('Must set FCST_POINT_STAT_INPUT_TEMPLATE '
@@ -316,32 +322,19 @@ class PointStatWrapper(CompareGriddedWrapper):
                                           **time_info)
                 self.args.append(f"-obs_valid_{ext.lower()} {obs_valid}")
 
-    def find_input_files(self, time_info):
-        # get model from first var to compare
-        model_path = self.find_model(time_info,
-                                     mandatory=True,
-                                     return_list=True)
-        if not model_path:
-            return None
+    def _add_file(self, file_dict, time_info, data_type):
+        """!Only use the first forecast file because point_stat reads a
+        single forecast file and the next input is read as the observation.
+        """
+        file_list = file_dict.get(data_type)
+        if data_type == 'FCST' and file_list and len(file_list) > 1:
+            self.logger.warning(
+                f'Multiple forecast files found. Using {file_list[0]} and '
+                f'ignoring {", ".join(file_list[1:])}'
+            )
+            file_dict = {**file_dict, data_type: file_list[:1]}
 
-        # if there is more than 1 file, create file list file
-        if len(model_path) > 1:
-            self.logger.warning('Multiple forecast files found.'
-                                'Using the first one')
-
-        self.infiles.append(model_path[0])
-
-        # get observation to from first var compare
-        obs_path, time_info = self.find_obs_offset(time_info,
-                                                   mandatory=True,
-                                                   return_list=True)
-        if obs_path is None:
-            return None
-
-        # add observation files found individually to use -point_obs argument
-        self.infiles.extend(obs_path)
-
-        return time_info
+        super()._add_file(file_dict, time_info, data_type)
 
     def get_command(self):
         """! Builds the command to run point_stat

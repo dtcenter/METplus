@@ -25,7 +25,7 @@ Access restrictions
   Access to GES DISC data requires all users to be registered with the Earthdata Login system.
 
 Spatial resolution, grid, or coverage
-  Full global coverage on at 0.25 degree grid
+  Full global coverage on a 0.25 degree grid
 
 Temporal resolution
   1 day
@@ -40,7 +40,7 @@ Variables available
   Total Column Ozone
 
 METplus Use Cases
-  Link to `METplus Use Cases <https://metplus.readthedocs.io/en/develop/search.html?q=VxDataOMIAURATOMSLEV3%26%26UseCase&check_keywords=yes&area=default>`_ for this dataset.
+  Link to `METplus Use Cases <https://metplus.readthedocs.io/en/develop/search.html?q=VxDataOMIAURATOMSLEV3&check_keywords=yes&area=default>`_ for this dataset.
 
 Keywords
   .. note:: **Current Dataset:** VxDataOMIAURATOMSLEV3

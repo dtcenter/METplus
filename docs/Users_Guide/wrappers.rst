@@ -29,6 +29,12 @@ Description
 
 Used to configure the MET tool ASCII2NC
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -67,7 +73,8 @@ METplus Configuration
 | :term:`ASCII2NC_INC_INIT_TIMES`
 | :term:`ASCII2NC_ALLOW_MISSING_INPUTS`
 | :term:`ASCII2NC_INPUT_THRESH`
-
+| :term:`ASCII2NC_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`ASCII2NC_WARN_IF_OUTPUT_EXISTS`
 |
 
 .. _ascii2nc-met-conf:
@@ -152,6 +159,14 @@ the logic necessary to create plots of cyclone tracks. Currently only
 the output from the MET tc-pairs tool can be plotted. If used on an internet-limited system,
 additional dependencies may apply. See :ref:`install` for details.
 
+Filename Template Tags
+----------------------
+
+:term:`CYCLONE_PLOTTER_INIT_DATE` and :term:`CYCLONE_PLOTTER_INIT_HR` can use
+the init or valid tag (whichever corresponds to :term:`LOOP_BY`) for the first
+run time, and the now and today tags. See the :ref:`common filename template
+tags <filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -197,6 +212,12 @@ Description
 Used to configure the DataIngest wrapper used to
 download input files and optionally decompress them.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -214,6 +235,8 @@ Optional:
 | :term:`DATA_INGEST_<n>_AUTO_DECOMPRESS`
 | :term:`DATA_INGEST_<n>_USERNAME`
 | :term:`DATA_INGEST_<n>_PASSWORD`
+| :term:`DATA_INGEST_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`DATA_INGEST_WARN_IF_OUTPUT_EXISTS`
 
 
 .. _ensemble_stat_wrapper:
@@ -225,6 +248,20 @@ Description
 -----------
 
 Used to configure the MET tool ensemble_stat.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`ENSEMBLE_STAT_OUTPUT_PREFIX`, and :term:`ENSEMBLE_STAT_CONFIG_FILE`.
+  If more than one field is processed, the values come from the first field.
+* **level** can be used in :term:`FCST_ENSEMBLE_STAT_INPUT_TEMPLATE`. It is set
+  from the forecast field level. See :ref:`filename_template_tags_field` for
+  how the value is set.
 
 METplus Configuration
 ---------------------
@@ -302,7 +339,13 @@ METplus Configuration
 | :term:`ENSEMBLE_STAT_SKIP_CONST`
 | :term:`ENSEMBLE_STAT_CENSOR_THRESH`
 | :term:`ENSEMBLE_STAT_CENSOR_VAL`
-| :term:`ENSEMBLE_STAT_OBS_ERROR_FLAG`
+| :term:`ENSEMBLE_STAT_OBS_ERR_FLAG`
+| :term:`ENSEMBLE_STAT_OBS_ERR_DIST_TYPE`
+| :term:`ENSEMBLE_STAT_OBS_ERR_DIST_PARM`
+| :term:`ENSEMBLE_STAT_OBS_ERR_INST_BIAS_SCALE`
+| :term:`ENSEMBLE_STAT_OBS_ERR_INST_BIAS_OFFSET`
+| :term:`ENSEMBLE_STAT_OBS_ERR_MIN`
+| :term:`ENSEMBLE_STAT_OBS_ERR_MAX`
 | :term:`ENSEMBLE_STAT_CLIMO_MEAN_FILE_NAME`
 | :term:`ENSEMBLE_STAT_CLIMO_MEAN_FILE_TYPE`
 | :term:`ENSEMBLE_STAT_CLIMO_MEAN_VAR<n>_NAME`
@@ -418,6 +461,8 @@ METplus Configuration
 | :term:`ENSEMBLE_STAT_CONTROL_ID`
 | :term:`ENSEMBLE_STAT_GRID_WEIGHT_FLAG`
 | :term:`ENSEMBLE_STAT_POINT_WEIGHT_FLAG`
+| :term:`ENSEMBLE_STAT_KDE_REF_ANGLE`
+| :term:`ENSEMBLE_STAT_WRITE_WEIGHTS`
 | :term:`ENSEMBLE_STAT_PROB_CAT_THRESH`
 | :term:`ENSEMBLE_STAT_PROB_PCT_THRESH`
 | :term:`ENSEMBLE_STAT_ECLV_POINTS`
@@ -470,13 +515,16 @@ METplus Configuration
 | :term:`ENSEMBLE_STAT_INC_INIT_TIMES`
 | :term:`ENSEMBLE_STAT_ALLOW_MISSING_INPUTS`
 | :term:`ENSEMBLE_STAT_INPUT_THRESH`
-|
+| :term:`ENSEMBLE_STAT_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`ENSEMBLE_STAT_WARN_IF_OUTPUT_EXISTS`
+| :term:`ENSEMBLE_STAT_WARN_IF_ENSEMBLE_IS_MISSING`
 
 .. warning:: **DEPRECATED:**
 
    | :term:`ENSEMBLE_STAT_OUT_DIR`
    | :term:`ENSEMBLE_STAT_CONFIG`
    | :term:`ENSEMBLE_STAT_MET_OBS_ERROR_TABLE`
+   | :term:`ENSEMBLE_STAT_OBS_ERROR_FLAG`
    | :term:`ENSEMBLE_STAT_GRID_VX`
    | :term:`ENSEMBLE_STAT_CLIMO_MEAN_INPUT_DIR`
    | :term:`ENSEMBLE_STAT_CLIMO_STDEV_INPUT_DIR`
@@ -986,8 +1034,8 @@ ${METPLUS_SKIP_CONST}
    * - :term:`ENSEMBLE_STAT_SKIP_CONST`
      - skip_const
 
-${METPLUS_OBS_ERROR_FLAG}
-"""""""""""""""""""""""""
+${METPLUS_OBS_ERR_DICT}
+"""""""""""""""""""""""
 
 .. list-table::
    :widths: 5 5
@@ -995,8 +1043,26 @@ ${METPLUS_OBS_ERROR_FLAG}
 
    * - METplus Config(s)
      - MET Config File
-   * - :term:`ENSEMBLE_STAT_OBS_ERROR_FLAG`
-     - obs_error.flag
+   * - :term:`ENSEMBLE_STAT_OBS_ERR_FLAG`
+     - obs_err.flag
+   * - :term:`ENSEMBLE_STAT_OBS_ERR_DIST_TYPE`
+     - obs_err.dist_type
+   * - :term:`ENSEMBLE_STAT_OBS_ERR_DIST_PARM`
+     - obs_err.dist_parm
+   * - :term:`ENSEMBLE_STAT_OBS_ERR_INST_BIAS_SCALE`
+     - obs_err.inst_bias_scale
+   * - :term:`ENSEMBLE_STAT_OBS_ERR_INST_BIAS_OFFSET`
+     - obs_err.inst_bias_offset
+   * - :term:`ENSEMBLE_STAT_OBS_ERR_MIN`
+     - obs_err.min
+   * - :term:`ENSEMBLE_STAT_OBS_ERR_MAX`
+     - obs_err.max
+
+These settings apply to all observation fields. To use different
+observation error settings for an individual field, set *obs_err* in
+:term:`OBS_ENSEMBLE_STAT_VAR<n>_OPTIONS`, e.g.::
+
+   OBS_ENSEMBLE_STAT_VAR1_OPTIONS = obs_err = { dist_type = NORMAL; dist_parm = [0.5]; };
 
 ${METPLUS_OBTYPE_AS_GROUP_VAL_FLAG}
 """""""""""""""""""""""""""""""""""
@@ -1358,6 +1424,30 @@ ${METPLUS_POINT_WEIGHT_FLAG}
    * - :term:`ENSEMBLE_STAT_POINT_WEIGHT_FLAG`
      - point_weight_flag
 
+${METPLUS_KDE_REF_ANGLE}
+""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`ENSEMBLE_STAT_KDE_REF_ANGLE`
+     - kde_ref_angle
+
+${METPLUS_WRITE_WEIGHTS}
+""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`ENSEMBLE_STAT_WRITE_WEIGHTS`
+     - write_weights
+
 ${METPLUS_OUTPUT_PREFIX}
 """"""""""""""""""""""""
 
@@ -1392,6 +1482,12 @@ Description
 
 Used to demonstrate how the METplus wrappers handle looping and building commands.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 Configuration
 -------------
 
@@ -1423,6 +1519,26 @@ This information is then used to create tiles of subregions.
 The ExtractTiles wrapper creates a 2n degree x 2m degree
 grid/tile with each storm located at the center.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` in
+:term:`EXTRACT_TILES_TC_STAT_INPUT_TEMPLATE` and
+:term:`EXTRACT_TILES_MTD_INPUT_TEMPLATE`.
+
+The forecast and observation input and output templates are filled in for each
+line of the track or object data. The init, valid, and lead tags are set from
+the times on that line, and the following additional tags can be used:
+
+* **amodel**: Model name, read from the AMODEL column of TCStat output or the
+  MODEL column of MTD output.
+* **storm_id**: Storm ID. Only set when reading TCStat output.
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level.
+* **level**: Field level of the current field. See
+  :ref:`filename_template_tags_field` for how the value is set.
+
 METplus Configuration
 ---------------------
 
@@ -1450,6 +1566,8 @@ the dimensions and density of the tiles comprising the subregion:
 | :term:`EXTRACT_TILES_VAR_LIST`
 | :term:`EXTRACT_TILES_SKIP_IF_OUTPUT_EXISTS`
 | :term:`EXTRACT_TILES_CUSTOM_LOOP_LIST`
+| :term:`EXTRACT_TILES_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`EXTRACT_TILES_WARN_IF_OUTPUT_EXISTS`
 |
 
 .. warning:: **DEPRECATED:**
@@ -1479,6 +1597,12 @@ Description
 
 Used to configure the utility GempakToCF.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -1505,6 +1629,12 @@ Description
 -----------
 
 Used to configure the MET tool gen_ens_prod to generate ensemble products.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -1543,6 +1673,12 @@ METplus Configuration
 | :term:`GEN_ENS_PROD_NMEP_SMOOTH_GAUSSIAN_RADIUS`
 | :term:`GEN_ENS_PROD_NMEP_SMOOTH_TYPE_METHOD`
 | :term:`GEN_ENS_PROD_NMEP_SMOOTH_TYPE_WIDTH`
+| :term:`GEN_ENS_PROD_EAS_PROB_WIDTH`
+| :term:`GEN_ENS_PROD_EAS_PROB_SHAPE`
+| :term:`GEN_ENS_PROD_EAS_PROB_VLD_THRESH`
+| :term:`GEN_ENS_PROD_EAS_PROB_ALPHA`
+| :term:`GEN_ENS_PROD_EAS_PROB_GAUSSIAN_DX`
+| :term:`GEN_ENS_PROD_EAS_PROB_GAUSSIAN_RADIUS`
 | :term:`GEN_ENS_PROD_CLIMO_MEAN_FILE_NAME`
 | :term:`GEN_ENS_PROD_CLIMO_MEAN_FILE_TYPE`
 | :term:`GEN_ENS_PROD_CLIMO_MEAN_VAR<n>_NAME`
@@ -1587,6 +1723,8 @@ METplus Configuration
 | :term:`GEN_ENS_PROD_ENSEMBLE_FLAG_NMEP`
 | :term:`GEN_ENS_PROD_ENSEMBLE_FLAG_CLIMO`
 | :term:`GEN_ENS_PROD_ENSEMBLE_FLAG_CLIMO_CDP`
+| :term:`GEN_ENS_PROD_ENSEMBLE_FLAG_EAS`
+| :term:`GEN_ENS_PROD_ENSEMBLE_FLAG_EAS_WIDTH`
 | :term:`GEN_ENS_PROD_ENS_MEMBER_IDS`
 | :term:`GEN_ENS_PROD_CONTROL_ID`
 | :term:`GEN_ENS_PROD_MET_CONFIG_OVERRIDES`
@@ -1598,7 +1736,9 @@ METplus Configuration
 | :term:`GEN_ENS_PROD_INPUT_THRESH`
 | :term:`GEN_ENS_PROD_N_MEMBERS`
 | :term:`GEN_ENS_PROD_VLD_THRESH`
-
+| :term:`GEN_ENS_PROD_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`GEN_ENS_PROD_WARN_IF_OUTPUT_EXISTS`
+| :term:`GEN_ENS_PROD_WARN_IF_ENSEMBLE_IS_MISSING`
 
 
 .. _gen-ens-prod-met-conf:
@@ -1854,6 +1994,28 @@ ${METPLUS_NMEP_SMOOTH_DICT}
    * - :term:`GEN_ENS_PROD_NMEP_SMOOTH_TYPE_WIDTH`
      - nmep_smooth.type.width
 
+${METPLUS_EAS_PROB_DICT}
+""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`GEN_ENS_PROD_EAS_PROB_WIDTH`
+     - eas_prob.width
+   * - :term:`GEN_ENS_PROD_EAS_PROB_SHAPE`
+     - eas_prob.shape
+   * - :term:`GEN_ENS_PROD_EAS_PROB_VLD_THRESH`
+     - eas_prob.vld_thresh
+   * - :term:`GEN_ENS_PROD_EAS_PROB_ALPHA`
+     - eas_prob.alpha
+   * - :term:`GEN_ENS_PROD_EAS_PROB_GAUSSIAN_DX`
+     - eas_prob.gaussian_dx
+   * - :term:`GEN_ENS_PROD_EAS_PROB_GAUSSIAN_RADIUS`
+     - eas_prob.gaussian_radius
+
 ${METPLUS_CLIMO_MEAN_DICT}
 """"""""""""""""""""""""""
 
@@ -1951,6 +2113,10 @@ ${METPLUS_ENSEMBLE_FLAG_DICT}
      - ensemble_flag.climo
    * - :term:`GEN_ENS_PROD_ENSEMBLE_FLAG_CLIMO_CDP`
      - ensemble_flag.climo_cdp
+   * - :term:`GEN_ENS_PROD_ENSEMBLE_FLAG_EAS`
+     - ensemble_flag.eas
+   * - :term:`GEN_ENS_PROD_ENSEMBLE_FLAG_EAS_WIDTH`
+     - ensemble_flag.eas_width
 
 ${METPLUS_MET_CONFIG_OVERRIDES}
 """""""""""""""""""""""""""""""
@@ -1973,6 +2139,12 @@ Description
 -----------
 
 Used to configure the MET tool GenVxMask to define and generate masking regions.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 Configuration
 -------------
@@ -1999,6 +2171,8 @@ Configuration
 | :term:`GEN_VX_MASK_INC_INIT_TIMES`
 | :term:`GEN_VX_MASK_ALLOW_MISSING_INPUTS`
 | :term:`GEN_VX_MASK_INPUT_THRESH`
+| :term:`GEN_VX_MASK_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`GEN_VX_MASK_WARN_IF_OUTPUT_EXISTS`
 |
 
 .. _gfdl_tracker_wrapper:
@@ -2018,6 +2192,12 @@ index files and other inputs that are required to run the tool and substitutes
 values into template configuration files that are read by the tracker.
 Relevant output files are renamed based on user configuration.
 See :ref:`external-components-gfdl-tracker` for more information.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -3278,9 +3458,58 @@ Description
 
 Used to configure the MET tool grid_diag.
 
+The fields to process are set with :term:`BOTH_VAR<n>_NAME`,
+:term:`BOTH_VAR<n>_LEVELS`, and :term:`BOTH_VAR<n>_OPTIONS`.
+:term:`FCST_VAR<n>_NAME`, :term:`FCST_VAR<n>_LEVELS`, and
+:term:`FCST_VAR<n>_OPTIONS` can be used instead.
+Set the n_bins and range values for each field in the
+OPTIONS variable, e.g.::
+
+    BOTH_VAR1_NAME = APCP
+    BOTH_VAR1_LEVELS = L0
+    BOTH_VAR1_OPTIONS = n_bins = 55; range = [0, 55];
+
+    BOTH_VAR2_NAME = PWAT
+    BOTH_VAR2_LEVELS = L0
+    BOTH_VAR2_OPTIONS = n_bins = 35; range = [35, 70];
+
+:term:`GRID_DIAG_INPUT_TEMPLATE` can be set to a comma-separated list of
+templates. :term:`GRID_DIAG_PAIRED` controls how these input files are
+passed to grid_diag:
+
+* If :term:`GRID_DIAG_PAIRED` is True (default), a separate -data argument
+  is passed for each input template. Fields are paired with input templates
+  in order: the first field is read from the files that match the first
+  template, the second field is read from the files that match the second
+  template, and so on. A typical use case is to read the first field from
+  forecast files and the second field from observation files. If more than one
+  template is set, the number of templates should match the number of fields.
+  The wrapper logs a warning if they do not match.
+  If only one template is set, all fields are read from each file.
+
+* If :term:`GRID_DIAG_PAIRED` is False, every file that matches any of the
+  input templates is passed to a single -data argument and all fields are
+  read from each file. If a file matches more than one template, it is only
+  included once.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the :ref:`field information tags
+<filename_template_tags_field>`, such as fcst_name and fcst_level, which can be
+used in the input and output templates. The values come from the first field.
+
 METplus Configuration
 ---------------------
 
+| :term:`BOTH_VAR<n>_NAME`
+| :term:`BOTH_VAR<n>_LEVELS`
+| :term:`BOTH_VAR<n>_OPTIONS`
+| :term:`FCST_VAR<n>_NAME`
+| :term:`FCST_VAR<n>_LEVELS`
+| :term:`FCST_VAR<n>_OPTIONS`
+| :term:`GRID_DIAG_PAIRED`
 | :term:`GRID_DIAG_INPUT_DIR`
 | :term:`GRID_DIAG_OUTPUT_DIR`
 | :term:`GRID_DIAG_INPUT_TEMPLATE`
@@ -3312,6 +3541,12 @@ METplus Configuration
 | :term:`GRID_DIAG_OUTPUT_FLAG_HISTOGRAM_1D`
 | :term:`GRID_DIAG_OUTPUT_FLAG_HISTOGRAM_2D`
 | :term:`GRID_DIAG_OUTPUT_FLAG_INFO_THEORY`
+| :term:`GRID_DIAG_OUTPUT_FLAG_POWER_SPECTRUM`
+| :term:`GRID_DIAG_POWER_SPECTRUM_MISSING_FLAG`
+| :term:`GRID_DIAG_POWER_SPECTRUM_MISSING_VALUE`
+| :term:`GRID_DIAG_POWER_SPECTRUM_VLD_THRESH`
+| :term:`GRID_DIAG_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`GRID_DIAG_WARN_IF_OUTPUT_EXISTS`
 
 
 .. _grid-diag-met-conf:
@@ -3401,6 +3636,22 @@ ${METPLUS_CENSOR_VAL}
    * - :term:`GRID_DIAG_CENSOR_VAL`
      - censor_val
 
+${METPLUS_POWER_SPECTRUM_DICT}
+""""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`GRID_DIAG_POWER_SPECTRUM_MISSING_FLAG`
+     - power_spectrum.missing_flag
+   * - :term:`GRID_DIAG_POWER_SPECTRUM_MISSING_VALUE`
+     - power_spectrum.missing_value
+   * - :term:`GRID_DIAG_POWER_SPECTRUM_VLD_THRESH`
+     - power_spectrum.vld_thresh
+
 
 ${METPLUS_DATA_DICT}
 """"""""""""""""""""
@@ -3451,6 +3702,8 @@ ${METPLUS_OUTPUT_FLAG_DICT}
      - output_flag.histogram_2d
    * - :term:`GRID_DIAG_OUTPUT_FLAG_INFO_THEORY`
      - output_flag.info_theory
+   * - :term:`GRID_DIAG_OUTPUT_FLAG_POWER_SPECTRUM`
+     - output_flag.power_spectrum
 
 ${METPLUS_MET_CONFIG_OVERRIDES}
 """""""""""""""""""""""""""""""
@@ -3473,6 +3726,23 @@ Description
 -----------
 
 Used to configure the MET tool grid_stat.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`GRID_STAT_OUTPUT_PREFIX`, and :term:`GRID_STAT_CONFIG_FILE`. If
+  :term:`GRID_STAT_ONCE_PER_FIELD` is False, the values come from the first
+  field.
+* **level** can be used in :term:`FCST_GRID_STAT_INPUT_TEMPLATE` and
+  :term:`OBS_GRID_STAT_INPUT_TEMPLATE`. It is set from the forecast field level
+  in the forecast template and from the observation field level in the
+  observation template. See :ref:`filename_template_tags_field` for how the
+  value is set.
 
 METplus Configuration
 ---------------------
@@ -3676,12 +3946,13 @@ METplus Configuration
 | :term:`GRID_STAT_UGRID_MAX_DISTANCE_KM`
 | :term:`GRID_STAT_UGRID_COORDINATES_FILE`
 | :term:`GRID_STAT_UGRID_CONFIG_FILE`
-| :term:`GRID_STAT_TIME_OFFSET_WARNING`
+| :term:`GRID_STAT_TIME_OFFSET_WARN`
 | :term:`GRID_STAT_ALLOW_MISSING_INPUTS`
 | :term:`GRID_STAT_INPUT_THRESH`
 | :term:`GRID_STAT_GRADIENT_DX`
 | :term:`GRID_STAT_GRADIENT_DY`
-|
+| :term:`GRID_STAT_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`GRID_STAT_WARN_IF_OUTPUT_EXISTS`
 
 .. warning:: **DEPRECATED**
 
@@ -4389,8 +4660,8 @@ ${METPLUS_OUTPUT_PREFIX}
    * - :term:`GRID_STAT_OUTPUT_PREFIX`
      - output_prefix
 
-${METPLUS_TIME_OFFSET_WARNING}
-""""""""""""""""""""""""""""""
+${METPLUS_TIME_OFFSET_WARN}
+"""""""""""""""""""""""""""
 
 .. list-table::
    :widths: 5 5
@@ -4398,8 +4669,8 @@ ${METPLUS_TIME_OFFSET_WARNING}
 
    * - METplus Config(s)
      - MET Config File
-   * - :term:`GRID_STAT_TIME_OFFSET_WARNING`
-     - time_offset_warning
+   * - :term:`GRID_STAT_TIME_OFFSET_WARN`
+     - time_offset_warn
 
 ${METPLUS_MET_CONFIG_OVERRIDES}
 """""""""""""""""""""""""""""""
@@ -4423,6 +4694,12 @@ Description
 -----------
 
 Used to configure the MET tool ioda2nc
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -4475,6 +4752,9 @@ METplus Configuration
 | :term:`IODA2NC_INC_INIT_TIMES`
 | :term:`IODA2NC_ALLOW_MISSING_INPUTS`
 | :term:`IODA2NC_INPUT_THRESH`
+| :term:`IODA2NC_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`IODA2NC_WARN_IF_OUTPUT_EXISTS`
+
 
 .. _ioda2nc-met-conf:
 
@@ -4720,6 +5000,12 @@ Description
 
 Used to configure the MET tool madis2nc
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -4759,7 +5045,9 @@ METplus Configuration
 | :term:`MADIS2NC_INC_INIT_TIMES`
 | :term:`MADIS2NC_ALLOW_MISSING_INPUTS`
 | :term:`MADIS2NC_INPUT_THRESH`
-|
+| :term:`MADIS2NC_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`MADIS2NC_WARN_IF_OUTPUT_EXISTS`
+
 
 .. _madis2nc-met-conf:
 
@@ -4841,6 +5129,12 @@ Description
 
 Used to call the met_db_load.py script from dtcenter/METdataio to load MET
 output into a METviewer database.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -5073,6 +5367,21 @@ Description
 
 Used to configure the MET Method for Object-based Diagnostic Evaluation tool mode.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`MODE_OUTPUT_PREFIX`, and :term:`MODE_CONFIG_FILE`. If more than one
+  field is processed, the values come from the first field.
+* **level** can be used in :term:`FCST_MODE_INPUT_TEMPLATE` and
+  :term:`OBS_MODE_INPUT_TEMPLATE`. It is set from the forecast field level in
+  the forecast template and from the observation field level in the observation
+  template. See :ref:`filename_template_tags_field` for how the value is set.
+
 METplus Configuration
 ---------------------
 
@@ -5185,10 +5494,18 @@ METplus Configuration
 | :term:`MODE_INC_VALID_TIMES`
 | :term:`MODE_SKIP_INIT_TIMES`
 | :term:`MODE_INC_INIT_TIMES`
-| :term:`MODE_TIME_OFFSET_WARNING`
+| :term:`MODE_TIME_OFFSET_WARN`
 | :term:`MODE_ALLOW_MISSING_INPUTS`
 | :term:`MODE_INPUT_THRESH`
-|
+| :term:`MODE_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`MODE_WARN_IF_OUTPUT_EXISTS`
+| :term:`MODE_PLOT_VALID_FLAG`
+| :term:`MODE_FCST_RAW_PLOT_COLOR_TABLE`
+| :term:`MODE_FCST_RAW_PLOT_PLOT_MIN`
+| :term:`MODE_FCST_RAW_PLOT_PLOT_MAX`
+| :term:`MODE_OBS_RAW_PLOT_COLOR_TABLE`
+| :term:`MODE_OBS_RAW_PLOT_PLOT_MIN`
+| :term:`MODE_OBS_RAW_PLOT_PLOT_MAX`
 
 .. warning:: **DEPRECATED:**
 
@@ -5552,7 +5869,7 @@ ${METPLUS_OBS_CENSOR_VAL}
      - MET Config File
    * - :term:`MODE_OBS_CENSOR_VAL`
      - obs.censor_val
-	  
+
 ${METPLUS_OBS_CONV_RADIUS}
 """"""""""""""""""""""""""
 
@@ -5807,6 +6124,50 @@ ${METPLUS_TOTAL_INTEREST_THRESH}
    * - :term:`MODE_TOTAL_INTEREST_THRESH`
      - total_interest_thresh
 
+${METPLUS_FCST_RAW_PLOT_DICT}
+"""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`MODE_FCST_RAW_PLOT_COLOR_TABLE`
+     - fcst_raw_plot.color_table
+   * - :term:`MODE_FCST_RAW_PLOT_PLOT_MIN`
+     - fcst_raw_plot.plot_min
+   * - :term:`MODE_FCST_RAW_PLOT_PLOT_MAX`
+     - fcst_raw_plot.plot_max
+
+${METPLUS_OBS_RAW_PLOT_DICT}
+""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`MODE_OBS_RAW_PLOT_COLOR_TABLE`
+     - obs_raw_plot.color_table
+   * - :term:`MODE_OBS_RAW_PLOT_PLOT_MIN`
+     - obs_raw_plot.plot_min
+   * - :term:`MODE_OBS_RAW_PLOT_PLOT_MAX`
+     - obs_raw_plot.plot_max
+
+${METPLUS_PLOT_VALID_FLAG}
+""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`MODE_PLOT_VALID_FLAG`
+     - plot_valid_flag
+
 ${METPLUS_PS_PLOT_FLAG}
 """""""""""""""""""""""
 
@@ -5865,8 +6226,8 @@ ${METPLUS_OUTPUT_PREFIX}
    * - :term:`MODE_OUTPUT_PREFIX`
      - output_prefix
 
-${METPLUS_TIME_OFFSET_WARNING}
-""""""""""""""""""""""""""""""
+${METPLUS_TIME_OFFSET_WARN}
+"""""""""""""""""""""""""""
 
 .. list-table::
    :widths: 5 5
@@ -5874,8 +6235,8 @@ ${METPLUS_TIME_OFFSET_WARNING}
 
    * - METplus Config(s)
      - MET Config File
-   * - :term:`MODE_TIME_OFFSET_WARNING`
-     - time_offset_warning
+   * - :term:`MODE_TIME_OFFSET_WARN`
+     - time_offset_warn
 
 ${METPLUS_MET_CONFIG_OVERRIDES}
 """""""""""""""""""""""""""""""
@@ -5897,7 +6258,21 @@ MTD
 Description
 -----------
 
-Used to configure the MET MODE Time Domain tool mtd.  This tools follows objects through time and can also be used to track objects.
+Used to configure the MET MODE Time Domain tool mtd.  This tool follows objects through time and can also be used to track objects.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in :term:`FCST_MTD_INPUT_TEMPLATE` and
+  :term:`OBS_MTD_INPUT_TEMPLATE`.
+* **level** can be used in :term:`FCST_MTD_INPUT_TEMPLATE` and
+  :term:`OBS_MTD_INPUT_TEMPLATE`. It is set from the forecast field level in
+  the forecast template and from the observation field level in the observation
+  template. See :ref:`filename_template_tags_field` for how the value is set.
 
 METplus Configuration
 ---------------------
@@ -5950,7 +6325,9 @@ METplus Configuration
 | :term:`MTD_INC_INIT_TIMES`
 | :term:`MTD_ALLOW_MISSING_INPUTS`
 | :term:`MTD_INPUT_THRESH`
-|
+| :term:`MTD_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`MTD_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -6206,6 +6583,16 @@ Description
 The PairStat wrapper is a Python script that encapsulates the MET
 pair_stat tool.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the :ref:`field information tags
+<filename_template_tags_field>`, such as fcst_name and obs_level. The field
+information tags can be used in the input and output templates and
+:term:`PAIR_STAT_CONFIG_FILE`. If :term:`PAIR_STAT_ONCE_PER_FIELD` is False,
+the values come from the first field.
+
 Configuration
 -------------
 
@@ -6218,6 +6605,7 @@ Configuration
 | :term:`PAIR_STAT_FORMAT`
 | :term:`PAIR_STAT_OFFSETS`
 | :term:`PAIR_STAT_CONFIG_FILE`
+| :term:`PAIR_STAT_ONCE_PER_FIELD`
 | :term:`MODEL`
 | :term:`PAIR_STAT_DESC`
 | :term:`PAIR_STAT_FCST_LEAD`
@@ -6355,6 +6743,8 @@ Configuration
 | :term:`PAIR_STAT_OUTPUT_FLAG_SEEPS`
 | :term:`PAIR_STAT_OUTPUT_FLAG_SEEPS_MPR`
 | :term:`PAIR_STAT_POINT_WEIGHT_FLAG`
+| :term:`PAIR_STAT_KDE_REF_ANGLE`
+| :term:`PAIR_STAT_WRITE_WEIGHTS`
 | :term:`PAIR_STAT_CUSTOM_LOOP_LIST`
 | :term:`PAIR_STAT_SKIP_IF_OUTPUT_EXISTS`
 | :term:`PAIR_STAT_MET_CONFIG_OVERRIDES`
@@ -6372,6 +6762,9 @@ Configuration
 | :term:`PAIR_STAT_INC_INIT_TIMES`
 | :term:`PAIR_STAT_ALLOW_MISSING_INPUTS`
 | :term:`PAIR_STAT_INPUT_THRESH`
+| :term:`PAIR_STAT_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`PAIR_STAT_WARN_IF_OUTPUT_EXISTS`
+
 
 .. _pair-stat-met-conf:
 
@@ -7240,6 +7633,30 @@ ${METPLUS_POINT_WEIGHT_FLAG}
    * - :term:`PAIR_STAT_POINT_WEIGHT_FLAG`
      - point_weight_flag
 
+${METPLUS_KDE_REF_ANGLE}
+""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`PAIR_STAT_KDE_REF_ANGLE`
+     - kde_ref_angle
+
+${METPLUS_WRITE_WEIGHTS}
+""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`PAIR_STAT_WRITE_WEIGHTS`
+     - write_weights
+
 ${METPLUS_MET_CONFIG_OVERRIDES}
 """""""""""""""""""""""""""""""
 
@@ -7263,6 +7680,12 @@ Description
 
 The PB2NC wrapper is a Python script that encapsulates the behavior of
 the MET pb2nc tool to convert prepBUFR files into netCDF.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -7304,6 +7727,9 @@ METplus Configuration
 | :term:`PB2NC_INC_INIT_TIMES`
 | :term:`PB2NC_ALLOW_MISSING_INPUTS`
 | :term:`PB2NC_INPUT_THRESH`
+| :term:`PB2NC_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`PB2NC_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -7599,6 +8025,20 @@ The output path is controlled by
 will automatically be added to the end of the command.
 
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* **level**: Accumulation in seconds. In the input templates, it is the
+  accumulation of the input file being searched for. In the output template and
+  other settings, it is the accumulation of the output data. Format it like a
+  forecast lead, for example, {level?fmt=%2H}.
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and fcst_level, can be used in the output templates and the command
+  line settings, such as :term:`FCST_PCP_COMBINE_COMMAND`.
+
 METplus Configuration
 ---------------------
 
@@ -7663,7 +8103,8 @@ METplus Configuration
 | :term:`OBS_PCP_COMBINE_VLD_THRESH`
 | :term:`PCP_COMBINE_ALLOW_MISSING_INPUTS`
 | :term:`PCP_COMBINE_INPUT_THRESH`
-|
+| :term:`PCP_COMBINE_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`PCP_COMBINE_WARN_IF_OUTPUT_EXISTS`
 
 .. warning:: **DEPRECATED:**
 
@@ -7707,6 +8148,12 @@ plot_data_plane tool. It provides the infrastructure to read in any input that
 MET can read and plot them. This tool is often used to verify that the data
 is mapped to the correct grid location.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 Configuration
 -------------
 
@@ -7729,6 +8176,8 @@ Configuration
 | :term:`PLOT_DATA_PLANE_INC_INIT_TIMES`
 | :term:`PLOT_DATA_PLANE_ALLOW_MISSING_INPUTS`
 | :term:`PLOT_DATA_PLANE_INPUT_THRESH`
+| :term:`PLOT_DATA_PLANE_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`PLOT_DATA_PLANE_WARN_IF_OUTPUT_EXISTS`
 
 .. _plot_point_obs_wrapper:
 
@@ -7741,6 +8190,12 @@ Description
 The PlotPointObs wrapper is a Python script that encapsulates the MET
 plot_point_obs tool. It provides the infrastructure to read in any input that
 MET can read and plot them.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 Configuration
 -------------
@@ -7798,6 +8253,8 @@ Configuration
 | :term:`PLOT_POINT_OBS_INC_INIT_TIMES`
 | :term:`PLOT_POINT_OBS_ALLOW_MISSING_INPUTS`
 | :term:`PLOT_POINT_OBS_INPUT_THRESH`
+| :term:`PLOT_POINT_OBS_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`PLOT_POINT_OBS_WARN_IF_OUTPUT_EXISTS`
 
 
 .. _plot-point-obs-met-conf:
@@ -8151,6 +8608,12 @@ The Point2Grid wrapper is a Python script that encapsulates the MET
 point2grid tool. It provides the infrastructure to read in point observations
 and place them on a grid
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -8187,7 +8650,9 @@ METplus Configuration
 | :term:`POINT2GRID_MET_CONFIG_OVERRIDES`
 | :term:`POINT2GRID_ALLOW_MISSING_INPUTS`
 | :term:`POINT2GRID_INPUT_THRESH`
-|
+| :term:`POINT2GRID_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`POINT2GRID_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -8319,6 +8784,23 @@ point_stat tool. It provides the infrastructure to read in gridded model
 data and netCDF point observation data to perform grid-to-point
 (grid-to-obs) verification.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`POINT_STAT_OUTPUT_PREFIX`, and :term:`POINT_STAT_CONFIG_FILE`. If
+  :term:`POINT_STAT_ONCE_PER_FIELD` is False, the values come from the first
+  field.
+* **level** can be used in :term:`FCST_POINT_STAT_INPUT_TEMPLATE` and
+  :term:`OBS_POINT_STAT_INPUT_TEMPLATE`. It is set from the forecast field
+  level in the forecast template and from the observation field level in the
+  observation template. See :ref:`filename_template_tags_field` for how the
+  value is set.
+
 Configuration
 -------------
 
@@ -8329,6 +8811,7 @@ Configuration
 | :term:`OBS_POINT_STAT_INPUT_TEMPLATE`
 | :term:`POINT_STAT_VERIFICATION_MASK_TEMPLATE`
 | :term:`POINT_STAT_OUTPUT_PREFIX`
+| :term:`POINT_STAT_ONCE_PER_FIELD`
 | :term:`LOG_POINT_STAT_VERBOSITY`
 | :term:`POINT_STAT_OFFSETS`
 | :term:`FCST_POINT_STAT_INPUT_DATATYPE`
@@ -8559,9 +9042,13 @@ Configuration
 | :term:`POINT_STAT_UGRID_COORDINATES_FILE`
 | :term:`POINT_STAT_UGRID_CONFIG_FILE`
 | :term:`POINT_STAT_POINT_WEIGHT_FLAG`
+| :term:`POINT_STAT_KDE_REF_ANGLE`
+| :term:`POINT_STAT_WRITE_WEIGHTS`
 | :term:`POINT_STAT_ALLOW_MISSING_INPUTS`
 | :term:`POINT_STAT_INPUT_THRESH`
-|
+| :term:`POINT_STAT_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`POINT_STAT_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -9349,6 +9836,30 @@ ${METPLUS_POINT_WEIGHT_FLAG}
    * - :term:`POINT_STAT_POINT_WEIGHT_FLAG`
      - point_weight_flag
 
+${METPLUS_KDE_REF_ANGLE}
+""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`POINT_STAT_KDE_REF_ANGLE`
+     - kde_ref_angle
+
+${METPLUS_WRITE_WEIGHTS}
+""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`POINT_STAT_WRITE_WEIGHTS`
+     - write_weights
+
 ${METPLUS_MET_CONFIG_OVERRIDES}
 """""""""""""""""""""""""""""""
 
@@ -9371,6 +9882,12 @@ Description
 
 Used to configure the PyEmbedIngest wrapper that runs RegridDataPlane to convert data using python embedding scripts into NetCDF so it can be read by the MET tools.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -9382,7 +9899,9 @@ METplus Configuration
 | :term:`PY_EMBED_INGEST_CUSTOM_LOOP_LIST`
 | :term:`PY_EMBED_INGEST_<n>_OUTPUT_FIELD_NAME`
 | :term:`PY_EMBED_INGEST_SKIP_IF_OUTPUT_EXISTS`
-|
+| :term:`PY_EMBED_INGEST_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`PY_EMBED_INGEST_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -9402,6 +9921,18 @@ Description
 -----------
 
 Used to configure the MET tool regrid_data_plane which can be used to change projections of a grid with user configurable interpolation choices.  It can also be used to convert GRIB1 and GRIB2 files into netcdf files if desired.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags, which can
+be used in the input and output templates.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level.
+* **level**: Field level of the current field. See
+  :ref:`filename_template_tags_field` for how the value is set.
 
 METplus Configuration
 ---------------------
@@ -9438,7 +9969,9 @@ METplus Configuration
 | :term:`REGRID_DATA_PLANE_INC_INIT_TIMES`
 | :term:`REGRID_DATA_PLANE_ALLOW_MISSING_INPUTS`
 | :term:`REGRID_DATA_PLANE_INPUT_THRESH`
-|
+| :term:`REGRID_DATA_PLANE_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`REGRID_DATA_PLANE_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -9454,6 +9987,12 @@ Description
 -----------
 
 Used to configure the MET tool RMW-Analysis.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -9494,7 +10033,9 @@ METplus Configuration
 | :term:`RMW_ANALYSIS_INC_VALID_TIMES`
 | :term:`RMW_ANALYSIS_SKIP_INIT_TIMES`
 | :term:`RMW_ANALYSIS_INC_INIT_TIMES`
-|
+| :term:`RMW_ANALYSIS_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`RMW_ANALYSIS_WARN_IF_OUTPUT_EXISTS`
+
 
 .. _rmw-analysis-met-conf:
 
@@ -9838,7 +10379,7 @@ Description
 
 The SeriesAnalysis wrapper is used to find files and build a command that calls
 the MET tool SeriesAnalysis. It can be configured to process ranges of inputs,
-i.e. once for all files, once for each forecast lead (using , once for a group of
+i.e., once for all files, once for each forecast lead, once for a group of
 forecast leads, once for each initialization time, etc. with the
 :term:`SERIES_ANALYSIS_RUNTIME_FREQ` variable.
 Optionally, a .tcst file generated by TCStat can be provided to allow
@@ -9847,6 +10388,32 @@ Images of the output data can also optionally be generated as well as animated
 gif images (See
 :term:`SERIES_ANALYSIS_GENERATE_PLOTS` and
 :term:`SERIES_ANALYSIS_GENERATE_ANIMATIONS`)
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* **storm_id**: Storm ID being processed if
+  :term:`SERIES_ANALYSIS_RUN_ONCE_PER_STORM_ID` is True. Can be used in the
+  input and output templates. In the output templates, *all_storms* is used if
+  all storms are processed together.
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the output templates. The values come
+  from the first field.
+
+When :term:`SERIES_ANALYSIS_GENERATE_PLOTS` is True, the following tags can
+also be used in the plot settings, such as :term:`PLOT_DATA_PLANE_TITLE`:
+
+* **stat**: Statistic being plotted.
+* **num_leads**: Number of forecast files that were processed.
+* **fcst_beg** and **fcst_end**: Smallest and largest forecast lead found in
+  the forecast files, in hours with 3 digits, such as 006. These do not accept
+  a format.
+* **nseries**: Text that shows the number of series, such as " (N = 10)", or an
+  empty string if it cannot be read.
+* The field information tags for the field being plotted.
 
 METplus Configuration
 ---------------------
@@ -10004,12 +10571,14 @@ METplus Configuration
 | :term:`SERIES_ANALYSIS_INC_VALID_TIMES`
 | :term:`SERIES_ANALYSIS_SKIP_INIT_TIMES`
 | :term:`SERIES_ANALYSIS_INC_INIT_TIMES`
-| :term:`SERIES_ANALYSIS_TIME_OFFSET_WARNING`
+| :term:`SERIES_ANALYSIS_TIME_OFFSET_WARN`
 | :term:`SERIES_ANALYSIS_ALLOW_MISSING_INPUTS`
 | :term:`SERIES_ANALYSIS_INPUT_THRESH`
 | :term:`SERIES_ANALYSIS_GRADIENT_DX`
 | :term:`SERIES_ANALYSIS_GRADIENT_DY`
-|
+| :term:`SERIES_ANALYSIS_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`SERIES_ANALYSIS_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -10505,8 +11074,8 @@ ${METPLUS_HSS_EC_VALUE}
    * - :term:`SERIES_ANALYSIS_HSS_EC_VALUE`
      - hss_ec_value
 
-${METPLUS_TIME_OFFSET_WARNING}
-""""""""""""""""""""""""""""""
+${METPLUS_TIME_OFFSET_WARN}
+"""""""""""""""""""""""""""
 
 .. list-table::
    :widths: 5 5
@@ -10514,8 +11083,8 @@ ${METPLUS_TIME_OFFSET_WARNING}
 
    * - METplus Config(s)
      - MET Config File
-   * - :term:`SERIES_ANALYSIS_TIME_OFFSET_WARNING`
-     - time_offset_warning
+   * - :term:`SERIES_ANALYSIS_TIME_OFFSET_WARN`
+     - time_offset_warn
 
 ${METPLUS_MET_CONFIG_OVERRIDES}
 """""""""""""""""""""""""""""""
@@ -10569,7 +11138,7 @@ calculate filtering criteria.
 Prior to v5.0.0, only the year, month, and day (YYYYMMDD) of the init/valid
 begin and end times were read by the wrapper. The hours, minutes, and seconds
 were ignored to be filtered using FCST_HOUR_LIST and OBS_HOUR_LIST.
-Now the full time information is read and to enable users to process a more
+Now the full time information is read to enable users to process a more
 specific range of time. To preserve the original behavior, end times that
 do not include hours, minutes, or seconds will process up to 23:59:59 on that
 day unless specific hours are defined with FCST_HOUR_LIST or OBS_HOUR_LIST.
@@ -10584,7 +11153,7 @@ Optional MET Configuration File
 The wrapped MET config file specified with :term:`STAT_ANALYSIS_CONFIG_FILE` is
 optional in the StatAnalysis wrapper. Excluding this option will result in a
 call to stat_analysis with the job arguments added via the command line.
-Only 1 job can be defined in no wrapped MET configuration file is used.
+Only 1 job can be defined if no wrapped MET configuration file is used.
 To use a configuration file, set the following in the METplus config file::
 
     STAT_ANALYSIS_CONFIG_FILE = {PARM_BASE}/met_config/STATAnalysisConfig_wrapped
@@ -10593,7 +11162,7 @@ Jobs
 ^^^^
 
 The job arguments can be defined by setting :term:`STAT_ANALYSIS_JOB\<n\>`
-variables, e.g. STAT_ANALYSIS_JOB1. All of the job commands including the -job
+variables, e.g., STAT_ANALYSIS_JOB1. All of the job commands including the -job
 argument are set here.
 Prior to v5.0.0, the config variables STAT_ANALYSIS_JOB_NAME and
 STAT_ANALYSIS_JOB_ARGS were used to set the value following the -job argument
@@ -10656,7 +11225,7 @@ to set the fcst_valid_beg value::
 
 This will set fcst_valid_beg = "20221014_000000"; in the MET config file.
 
-Prior to v5.0.0, settings hour values in [FCST/OBS]_[INIT/VALID]_HOUR_LIST
+Prior to v5.0.0, setting hour values in [FCST/OBS]_[INIT/VALID]_HOUR_LIST
 would result in the corresponding _beg and _end values in the wrapped MET
 config file to be set based on the hours and the [INIT/VALID]_[BEG/END] values.
 
@@ -10666,12 +11235,15 @@ config file to be set based on the hours and the [INIT/VALID]_[BEG/END] values.
 Additional Filename Template Tags
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The StatAnalysis wrapper supports additional tags that can be substituted into
-the input and output paths because the wrapper processes a range of time.
+The StatAnalysis wrapper processes a range of times in each run, so it
+supports a different set of tags than the
+:ref:`common filename template tags <filename_template_tags_common>`.
+These tags can be substituted into the input and output paths.
 
 The following filename template tags can be used:
 
 * model
+* obtype
 * desc
 * vx_mask
 * interp_mthd
@@ -10679,6 +11251,8 @@ The following filename template tags can be used:
 * cov_thresh
 * alpha
 * line_type
+* column
+* weight
 * fcst_var
 * obs_var
 * fcst_units
@@ -10691,8 +11265,6 @@ The following filename template tags can be used:
 * obs_valid_hour
 * fcst_init_hour
 * obs_init_hour
-* fcst_lead
-* obs_lead
 * fcst_valid_hour_beg
 * fcst_valid_hour_end
 * obs_valid_hour_beg
@@ -10740,6 +11312,8 @@ The following filename template tags can be used:
 * lead_min
 * lead_sec
 * lead_totalsec
+* now
+* today
 
 Please note that some of these items will be set to an empty string depending
 on the configuration. For example, lead_hour, lead_min, lead_sec, and
@@ -10762,6 +11336,12 @@ only if a :term:`MODEL<n>_STAT_ANALYSIS_DUMP_ROW_TEMPLATE` is set. Similarly,
 the [out_stat_file] keyword can be added to a job after the -out_stat argument
 only if a :term:`MODEL<n>_STAT_ANALYSIS_OUT_STAT_TEMPLATE` is set.
 
+
+Filename Template Tags
+----------------------
+
+This wrapper processes a range of times in each run, so it supports a different
+set of tags. See :ref:`stat-analysis-filename-template`.
 
 METplus Configuration
 ---------------------
@@ -10826,6 +11406,9 @@ The following values are optional in the METplus configuration file:
 | :term:`STAT_ANALYSIS_INC_VALID_TIMES`
 | :term:`STAT_ANALYSIS_SKIP_INIT_TIMES`
 | :term:`STAT_ANALYSIS_INC_INIT_TIMES`
+| :term:`STAT_ANALYSIS_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`STAT_ANALYSIS_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -11356,7 +11939,13 @@ TCDiag
 Description
 -----------
 
-The TC-Diag wrapper encapsulates the behavior of the MET `tc_diag <https://met.readthedocs.io/en/develop/Users_Guide/tc-diag.html>`_ tool. It provides the infrastructure to compute diagnostics from model fields and tracks. It can be configured to run over a single intialization time, all of the initialization times for a given storm, or over many storms. Configuration also allows a user to select which domain(s) of the input model data to use in the diagnostics calculations, set which levels and variables will be used as well as details about the azimuth-range grid used for the calculations, and to control which output files are generated. Future functionality of the tc_diag tool, such as vortex removal, will also be configurable from this wrapper.
+The TC-Diag wrapper encapsulates the behavior of the MET `tc_diag <https://metplus.readthedocs.io/projects/met/en/latest/Users_Guide/tc-diag.html>`_ tool. It provides the infrastructure to compute diagnostics from model fields and tracks. It can be configured to run over a single initialization time, all of the initialization times for a given storm, or over many storms. Configuration also allows a user to select which domain(s) of the input model data to use in the diagnostics calculations, set which levels and variables will be used as well as details about the azimuth-range grid used for the calculations, and to control which output files are generated. Future functionality of the tc_diag tool, such as vortex removal, will also be configurable from this wrapper.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -11418,7 +12007,9 @@ METplus Configuration
 | :term:`TC_DIAG_INC_INIT_TIMES`
 | :term:`TC_DIAG_ALLOW_MISSING_INPUTS`
 | :term:`TC_DIAG_INPUT_THRESH`
-|
+| :term:`TC_DIAG_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`TC_DIAG_WARN_IF_OUTPUT_EXISTS`
+
 
 .. _tc-diag-met-conf:
 
@@ -11869,6 +12460,12 @@ Description
 The TCGen wrapper encapsulates the behavior of the MET tc_gen tool.
 The wrapper accepts track (Adeck or Bdeck) data and Genesis data.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -11952,6 +12549,9 @@ METplus Configuration
 | :term:`TC_GEN_NC_PAIRS_GRID`
 | :term:`TC_GEN_ALLOW_MISSING_INPUTS`
 | :term:`TC_GEN_INPUT_THRESH`
+| :term:`TC_GEN_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`TC_GEN_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -12552,6 +13152,30 @@ provided in the METplus tutorial), or ATCF formatted track data. If data
 is in an extra tropical cyclone (non-ATCF) format, the data is
 reformatted into an ATCF format that is recognized by MET.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* **basin** and **cyclone**: Basin and cyclone number of the storm being
+  processed. If :term:`TC_PAIRS_STORM_ID` is set, they are read from each storm
+  ID. Otherwise, the wrapper searches for BDECK files for each basin and
+  cyclone in :term:`TC_PAIRS_BASIN` and :term:`TC_PAIRS_CYCLONE`, using a
+  wildcard if they are not set, and reads the basin and cyclone from each file
+  found. In the output template, *all* is used in place of a wildcard. Can be
+  used in the ADECK, BDECK, and EDECK templates and the output template.
+* **storm_id**: Storm ID being processed if :term:`TC_PAIRS_STORM_ID` is set.
+  Can be used in the same templates as basin and cyclone.
+* **model**: Each model in :term:`TC_PAIRS_MODEL`. Can be used in the ADECK and
+  EDECK templates and :term:`TC_PAIRS_DIAG_TEMPLATE\<n\>`.
+
+If :term:`TC_PAIRS_READ_ALL_FILES` is True, the output template can use
+storm_id, basin, cyclone, model, and storm_name. Each is set to the value from
+:term:`TC_PAIRS_STORM_ID`, :term:`TC_PAIRS_BASIN`, :term:`TC_PAIRS_CYCLONE`,
+:term:`TC_PAIRS_MODEL`, or :term:`TC_PAIRS_STORM_NAME` if exactly one value is
+set, or *all* otherwise.
+
 METplus Configuration
 ---------------------
 
@@ -12613,7 +13237,9 @@ METplus Configuration
 | :term:`TC_PAIRS_INC_VALID_TIMES`
 | :term:`TC_PAIRS_SKIP_INIT_TIMES`
 | :term:`TC_PAIRS_INC_INIT_TIMES`
-|
+| :term:`TC_PAIRS_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`TC_PAIRS_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -12973,6 +13599,12 @@ Description
 
 Used to configure the MET tool TC-RMW.
 
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
+
 METplus Configuration
 ---------------------
 
@@ -13007,6 +13639,13 @@ METplus Configuration
 | :term:`TC_RMW_VALID_INCLUDE_LIST`
 | :term:`TC_RMW_VALID_EXCLUDE_LIST`
 | :term:`TC_RMW_VALID_HOUR_LIST`
+| :term:`TC_RMW_COMPUTE_TANGENTIAL_AND_RADIAL_WINDS`
+| :term:`TC_RMW_U_WIND_FIELD_NAME`
+| :term:`TC_RMW_V_WIND_FIELD_NAME`
+| :term:`TC_RMW_TANGENTIAL_VELOCITY_FIELD_NAME`
+| :term:`TC_RMW_TANGENTIAL_VELOCITY_LONG_FIELD_NAME`
+| :term:`TC_RMW_RADIAL_VELOCITY_FIELD_NAME`
+| :term:`TC_RMW_RADIAL_VELOCITY_LONG_FIELD_NAME`
 | :term:`TC_RMW_SKIP_IF_OUTPUT_EXISTS`
 | :term:`TC_RMW_DESC`
 | :term:`MODEL`
@@ -13016,7 +13655,9 @@ METplus Configuration
 | :term:`TC_RMW_INC_VALID_TIMES`
 | :term:`TC_RMW_SKIP_INIT_TIMES`
 | :term:`TC_RMW_INC_INIT_TIMES`
-|
+| :term:`TCRMW_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`TCRMW_WARN_IF_OUTPUT_EXISTS`
+
 
 .. _tc-rmw-met-conf:
 
@@ -13277,6 +13918,90 @@ ${METPLUS_RMW_SCALE}
    * - :term:`TC_RMW_SCALE`
      - rmw_scale
 
+${METPLUS_COMPUTE_TANGENTIAL_AND_RADIAL_WINDS}
+""""""""""""""""""""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`TC_RMW_COMPUTE_TANGENTIAL_AND_RADIAL_WINDS`
+     - compute_tangential_and_radial_winds
+
+${METPLUS_U_WIND_FIELD_NAME}
+""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`TC_RMW_U_WIND_FIELD_NAME`
+     - u_wind_field_name
+
+${METPLUS_V_WIND_FIELD_NAME}
+""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`TC_RMW_V_WIND_FIELD_NAME`
+     - v_wind_field_name
+
+${METPLUS_TANGENTIAL_VELOCITY_FIELD_NAME}
+"""""""""""""""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`TC_RMW_TANGENTIAL_VELOCITY_FIELD_NAME`
+     - tangential_velocity_field_name
+
+${METPLUS_TANGENTIAL_VELOCITY_LONG_FIELD_NAME}
+""""""""""""""""""""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`TC_RMW_TANGENTIAL_VELOCITY_LONG_FIELD_NAME`
+     - tangential_velocity_long_field_name
+
+${METPLUS_RADIAL_VELOCITY_FIELD_NAME}
+"""""""""""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`TC_RMW_RADIAL_VELOCITY_FIELD_NAME`
+     - radial_velocity_field_name
+
+${METPLUS_RADIAL_VELOCITY_LONG_FIELD_NAME}
+""""""""""""""""""""""""""""""""""""""""""
+
+.. list-table::
+   :widths: 5 5
+   :header-rows: 1
+
+   * - METplus Config(s)
+     - MET Config File
+   * - :term:`TC_RMW_RADIAL_VELOCITY_LONG_FIELD_NAME`
+     - radial_velocity_long_field_name
+
 ${METPLUS_MET_CONFIG_OVERRIDES}
 """""""""""""""""""""""""""""""
 
@@ -13298,6 +14023,12 @@ Description
 -----------
 
 Used to configure the MET tool tc_stat.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -13361,7 +14092,9 @@ METplus Configuration
 | :term:`TC_STAT_INC_VALID_TIMES`
 | :term:`TC_STAT_SKIP_INIT_TIMES`
 | :term:`TC_STAT_INC_INIT_TIMES`
-|
+| :term:`TC_STAT_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`TC_STAT_WARN_IF_OUTPUT_EXISTS`
+
 
 .. warning:: **DEPRECATED:**
 
@@ -14008,7 +14741,7 @@ Used to generate user-defined commands to run in the process list. Commands
 can be run once, run once for each runtime (init/valid/lead combination) or
 once for init, valid, or lead only. The command to run is specified with the
 :term:`USER_SCRIPT_COMMAND` variable. The command should include a script or
-executable and any desired arguments. The variable support filename template
+executable and any desired arguments. The variable supports filename template
 substitution to send information like the current initialization or forecast
 lead time. See :ref:`Runtime_Freq` for more information on how the value of
 :term:`USER_SCRIPT_RUNTIME_FREQ` can control how the commands are called.
@@ -14021,6 +14754,12 @@ should be processed.
 See :term:`USER_SCRIPT_INPUT_TEMPLATE` for more information.
 
 Note: This wrapper may be disabled upon installation to prevent security risks.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>`.
 
 METplus Configuration
 ---------------------
@@ -14046,6 +14785,23 @@ Description
 -----------
 
 Used to configure the MET tool wavelet_stat.
+
+Filename Template Tags
+----------------------
+
+This wrapper supports the :ref:`common filename template tags
+<filename_template_tags_common>` and the following additional tags.
+
+* The :ref:`field information tags <filename_template_tags_field>`, such as
+  fcst_name and obs_level, can be used in the input and output templates,
+  :term:`WAVELET_STAT_OUTPUT_PREFIX`, and :term:`WAVELET_STAT_CONFIG_FILE`. If
+  :term:`WAVELET_STAT_ONCE_PER_FIELD` is False, the values come from the first
+  field.
+* **level** can be used in :term:`FCST_WAVELET_STAT_INPUT_TEMPLATE` and
+  :term:`OBS_WAVELET_STAT_INPUT_TEMPLATE`. It is set from the forecast field
+  level in the forecast template and from the observation field level in the
+  observation template. See :ref:`filename_template_tags_field` for how the
+  value is set.
 
 METplus Configuration
 ---------------------
@@ -14124,9 +14880,12 @@ METplus Configuration
 | :term:`WAVELET_STAT_WVLT_PLOT_PLOT_MIN`
 | :term:`WAVELET_STAT_WVLT_PLOT_PLOT_MAX`
 | :term:`WAVELET_STAT_OUTPUT_PREFIX`
-| :term:`WAVELET_STAT_TIME_OFFSET_WARNING`
+| :term:`WAVELET_STAT_TIME_OFFSET_WARN`
 | :term:`WAVELET_STAT_ALLOW_MISSING_INPUTS`
 | :term:`WAVELET_STAT_INPUT_THRESH`
+| :term:`WAVELET_STAT_WARN_IF_DUPLICATE_OUTPUT`
+| :term:`WAVELET_STAT_WARN_IF_OUTPUT_EXISTS`
+
 
 .. _wavelet-stat-met-conf:
 
@@ -14385,8 +15144,8 @@ ${METPLUS_OUTPUT_PREFIX}
    * - :term:`WAVELET_STAT_OUTPUT_PREFIX`
      - output_prefix
 
-${METPLUS_TIME_OFFSET_WARNING}
-""""""""""""""""""""""""""""""
+${METPLUS_TIME_OFFSET_WARN}
+"""""""""""""""""""""""""""
 
 .. list-table::
    :widths: 5 5
@@ -14394,8 +15153,8 @@ ${METPLUS_TIME_OFFSET_WARNING}
 
    * - METplus Config(s)
      - MET Config File
-   * - :term:`WAVELET_STAT_TIME_OFFSET_WARNING`
-     - time_offset_warning
+   * - :term:`WAVELET_STAT_TIME_OFFSET_WARN`
+     - time_offset_warn
 
 ${METPLUS_MET_CONFIG_OVERRIDES}
 """""""""""""""""""""""""""""""

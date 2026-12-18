@@ -7,7 +7,7 @@ Description
   Meteorological Aviation Routine Weather Report (METAR) is a format for observational weather data, which typically comes from airports or permanent observing stations around the world.
 
   Iowa State University maintains an archive of METAR data:
-  https://mesonet.agron.iastate.edu/request/download.phtml
+  :code:`https://mesonet.agron.iastate.edu/request/download.phtml`
 
   Note: METAR data is also available via other sources (e.g., MADIS, NCEP prepbufr files); however, ISU provides a long archive and does not require an account.
 
@@ -27,7 +27,7 @@ Spatial resolution, grid, or coverage
   Point observations with locations spanning the globe
 
 Temporal resolution
-  Typical reporting time is hourly, but can vary based on weather event and other meteorological and non-meteorlogical reasons
+  Typical reporting time is hourly, but can vary based on weather event and other meteorological and non-meteorological reasons
 
 Starting and/or ending dates
   Varies based on reporting station
@@ -40,7 +40,7 @@ Variables available
 
 METplus Use Cases
   Link to
-  `METplus Use Cases <https://metplus.readthedocs.io/en/develop/search.html?q=VxData%26%26UseCase&check_keywords=yes&area=default>`_
+  `METplus Use Cases <https://metplus.readthedocs.io/en/develop/search.html?q=VxDataMETAR&check_keywords=yes&area=default>`_
   for this dataset.
 
 Keywords

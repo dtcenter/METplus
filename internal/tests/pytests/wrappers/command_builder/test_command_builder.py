@@ -52,6 +52,36 @@ def test_find_data_no_dated(metplus_config, data_type, allow_multiple):
     assert obs_file == pcw.c_dict[f'{data_type}INPUT_DIR']+'/20180201_0045'
 
 
+@pytest.mark.parametrize(
+    'type_allow_multiple, expected', [
+        (None, ['20180131_2330', '20180201_0000', '20180201_0030']),
+        (True, ['20180131_2330', '20180201_0000', '20180201_0030']),
+        (False, ['20180201_0000']),
+    ]
+)
+@pytest.mark.wrapper
+def test_find_data_window_type_allow_multiple(metplus_config, tmp_path,
+                                              type_allow_multiple, expected):
+    """Data type specific ALLOW_MULTIPLE_FILES overrides the general setting
+    so only the closest file in the window is found"""
+    for name in ('20180131_2330', '20180201_0000', '20180201_0030'):
+        (tmp_path / name).touch()
+    pcw = CommandBuilder(metplus_config)
+    time_info = ti_calculate({
+        'valid': datetime.datetime.strptime("201802010000", '%Y%m%d%H%M'),
+        'lead': 0,
+    })
+    pcw.c_dict['FCST_FILE_WINDOW_BEGIN'] = -3600
+    pcw.c_dict['FCST_FILE_WINDOW_END'] = 3600
+    pcw.c_dict['FCST_INPUT_DIR'] = str(tmp_path)
+    pcw.c_dict['FCST_INPUT_TEMPLATE'] = "{valid?fmt=%Y%m%d}_{valid?fmt=%H%M}"
+    pcw.c_dict['ALLOW_MULTIPLE_FILES'] = True
+    if type_allow_multiple is not None:
+        pcw.c_dict['FCST_ALLOW_MULTIPLE_FILES'] = type_allow_multiple
+    actual = pcw.find_data(time_info, data_type='FCST_', return_list=True)
+    assert actual == [str(tmp_path / name) for name in expected]
+
+
 # if the input dir/template combination is not a path, then find_data should just return that string
 # i.e. for a grid definition G003, input dir is empty and input template is G003
 @pytest.mark.parametrize(
@@ -79,6 +109,33 @@ def test_find_data_not_a_path(metplus_config, data_type):
     obs_file = pcw.find_data(time_info, data_type=data_type)
     assert obs_file == 'G003'
 
+
+@pytest.mark.wrapper
+def test_find_data_file_list_one_input(metplus_config, tmp_path):
+    """Explicit file list for one input should not prevent other inputs
+    from using their templates"""
+    pcw = CommandBuilder(metplus_config)
+    time_info = ti_calculate({
+        'valid': datetime.datetime.strptime("201802010000", '%Y%m%d%H%M'),
+        'lead': 0,
+    })
+    file_list = tmp_path / 'fcst_list_2018020100.txt'
+    file_list.write_text('file1\nfile2\n')
+    pcw.c_dict['EXPLICIT_FILE_LIST'] = True
+    pcw.c_dict['FCST_INPUT_FILE_LIST'] = (
+        f'{tmp_path}/fcst_list_{{valid?fmt=%Y%m%d%H}}.txt'
+    )
+    pcw.c_dict['FCST_INPUT_TEMPLATE'] = 'fcst_not_used'
+    pcw.c_dict['FCST_FILE_WINDOW_BEGIN'] = 0
+    pcw.c_dict['FCST_FILE_WINDOW_END'] = 0
+    pcw.c_dict['OBS_FILE_WINDOW_BEGIN'] = 0
+    pcw.c_dict['OBS_FILE_WINDOW_END'] = 0
+    pcw.c_dict['OBS_INPUT_DIR'] = ''
+    pcw.c_dict['OBS_INPUT_TEMPLATE'] = 'G003'
+
+    assert pcw.find_data(time_info, data_type='OBS_') == 'G003'
+    assert pcw.find_data(time_info, data_type='FCST_') == str(file_list)
+    assert pcw.errors == 0
 
 @pytest.mark.wrapper
 def test_find_obs_no_dated(metplus_config):
@@ -1255,3 +1312,77 @@ def test_errors_and_defaults(metplus_config):
     assert actual is None
     assert _in_last_err('bar', cb.logger)
 
+
+TEST_SEARCH_PATH = (
+    '/output/path/precip24_2026070112.nc',
+    '/output/path/precip24_2026070118.nc',
+    '/output/path/grid_stat_120000L_20050807_120000V*',
+    '/output/path/grid_stat_WRF_APCP_vs_MC_PCP_APCP_03_120000L_20050807_120000V*',
+)
+@pytest.mark.parametrize(
+    'output_paths, expected_warnings', [
+        # Case 1: First time writing a file (no warning)
+        ([TEST_SEARCH_PATH[0]], [False]),
+
+        # Case 2: Writing the same file twice (warning on second call)
+        ([TEST_SEARCH_PATH[0], TEST_SEARCH_PATH[0]], [False, True]),
+
+        # Case 3: Multiple different files (no warnings)
+        ([TEST_SEARCH_PATH[0], TEST_SEARCH_PATH[1]], [False, False]),
+
+        # Case 4: Search format/wildcard path (warning on repeat)
+        ([TEST_SEARCH_PATH[2], TEST_SEARCH_PATH[2]], [False, True]),
+
+        # Case 5: Search different wildcard paths
+        ([TEST_SEARCH_PATH[2], TEST_SEARCH_PATH[3]], [False, False]),
+    ]
+)
+@pytest.mark.wrapper
+def test_check_if_output_has_been_written(metplus_config, check_warn_output_overwrite,
+                                          output_paths, expected_warnings):
+    """!Test that CommandBuilder tracks written files and warns on overwrites.
+    """
+    # Create a CommandBuilder instance using the existing metplus_config fixture
+    cb = CommandBuilder(metplus_config)
+
+    # Iterate through the sequence of file write attempts
+    for path, should_warn in zip(output_paths, expected_warnings):
+        # Reset the mock logger for each path to isolate the check
+        cb.logger.warning.reset_mock()
+
+        # Call the new logic
+        cb._check_if_output_has_been_written(path)
+
+        check_warn_output_overwrite(cb, should_warn, path)
+
+    # Final check: verify all unique paths were added to the tracking list
+    unique_paths = list(dict.fromkeys(output_paths))
+    assert len(cb.output_written) == len(unique_paths)
+    for path in unique_paths:
+        assert path in cb.output_written
+
+
+@pytest.mark.parametrize(
+    'config_overrides, expected_warn', [
+        ({}, False),
+        ({'NEW_NAME': 1}, False),
+        ({'OLD_NAME': 1}, True),
+        ({'OLD_NAME': 1, 'NEW_NAME': 2}, True),
+    ]
+)
+@pytest.mark.wrapper
+def test_warn_if_deprecated_config(metplus_config, config_overrides,
+                                   expected_warn):
+    for key, value in config_overrides.items():
+        metplus_config.set('config', key, value)
+    cb = CommandBuilder(metplus_config)
+    cb.logger.warning.reset_mock()
+
+    cb.warn_if_deprecated_config('OLD_NAME', 'NEW_NAME')
+
+    if expected_warn:
+        cb.logger.warning.assert_called_once_with(
+            'OLD_NAME is deprecated. Please use NEW_NAME instead.'
+        )
+    else:
+        cb.logger.warning.assert_not_called()

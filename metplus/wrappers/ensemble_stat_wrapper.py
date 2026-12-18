@@ -12,7 +12,7 @@ Condition codes: 0 for success, 1 for failure
 
 import os
 
-from ..util import do_string_sub, parse_var_list, PYTHON_EMBEDDING_TYPES
+from ..util import do_string_sub, PYTHON_EMBEDDING_TYPES
 from . import CompareGriddedWrapper
 
 """!@namespace EnsembleStatWrapper
@@ -50,7 +50,7 @@ class EnsembleStatWrapper(CompareGriddedWrapper):
         'METPLUS_OBS_SUMMARY',
         'METPLUS_OBS_PERC_VALUE',
         'METPLUS_SKIP_CONST',
-        'METPLUS_OBS_ERROR_FLAG',
+        'METPLUS_OBS_ERR_DICT',
         'METPLUS_ENS_SSVAR_BIN_SIZE',
         'METPLUS_ENS_PHIST_BIN_SIZE',
         'METPLUS_CLIMO_MEAN_DICT',
@@ -74,6 +74,8 @@ class EnsembleStatWrapper(CompareGriddedWrapper):
         'METPLUS_CONTROL_ID',
         'METPLUS_GRID_WEIGHT_FLAG',
         'METPLUS_POINT_WEIGHT_FLAG',
+        'METPLUS_KDE_REF_ANGLE',
+        'METPLUS_WRITE_WEIGHTS',
         'METPLUS_PROB_CAT_THRESH',
         'METPLUS_PROB_PCT_THRESH',
         'METPLUS_ECLV_POINTS',
@@ -89,6 +91,7 @@ class EnsembleStatWrapper(CompareGriddedWrapper):
         'OBTYPE',
         'REGRID_TO_GRID',
         'OUTPUT_PREFIX',
+        'METPLUS_OBS_ERROR_FLAG',
     ]
 
     OUTPUT_FLAGS = [
@@ -206,12 +209,19 @@ class EnsembleStatWrapper(CompareGriddedWrapper):
         )
 
         # read by MET through environment variable, not set in MET config file
-        c_dict['MET_OBS_ERR_TABLE'] = (
-            self.config.getraw('config', 'ENSEMBLE_STAT_MET_OBS_ERR_TABLE')
-        )
+        self.warn_if_deprecated_config('ENSEMBLE_STAT_MET_OBS_ERROR_TABLE',
+                                       'ENSEMBLE_STAT_MET_OBS_ERR_TABLE')
+        obs_err_conf = self.config.get_mp_config_name((
+            'ENSEMBLE_STAT_MET_OBS_ERR_TABLE',
+            'ENSEMBLE_STAT_MET_OBS_ERROR_TABLE'
+        ))
+        if obs_err_conf is None:
+            obs_err_value = ''
+        else:
+            obs_err_value = self.config.getraw('config', obs_err_conf)
+        c_dict['MET_OBS_ERR_TABLE'] = obs_err_value
 
-        self.add_met_config(name='vld_thresh',
-                            data_type='float',
+        self.add_met_config(name='vld_thresh', data_type='float',
                             metplus_configs=[
                                 'ENSEMBLE_STAT_VLD_THRESH',
                                 'ENSEMBLE_STAT_VALID_THRESH',
@@ -222,8 +232,7 @@ class EnsembleStatWrapper(CompareGriddedWrapper):
                                 'ENSEMBLE_STAT_ENS_VLD_THRESH',
                             ])
 
-        self.add_met_config(name='obs_thresh',
-                            data_type='list',
+        self.add_met_config(name='obs_thresh', data_type='list',
                             metplus_configs=['ENSEMBLE_STAT_OBS_THRESH',
                                              'ENSEMBLE_STAT_ENS_OBS_THRESH'],
                             extra_args={'remove_quotes': True,
@@ -238,14 +247,12 @@ class EnsembleStatWrapper(CompareGriddedWrapper):
 
         self.add_met_config(name='ens_phist_bin_size', data_type='float')
 
-        self.add_met_config(name='ens_thresh',
-                            data_type='float',
+        self.add_met_config(name='ens_thresh', data_type='float',
                             metplus_configs=['ENSEMBLE_STAT_ENS_THRESH',
                                              'ENSEMBLE_STAT_FCST_ENS_THRESH',
                                              'FCST_ENSEMBLE_STAT_ENS_THRESH'])
 
-        self.add_met_config(name='duplicate_flag',
-                            data_type='string',
+        self.add_met_config(name='duplicate_flag', data_type='string',
                             extra_args={'remove_quotes': True})
         self.add_met_config(name='obs_summary', data_type='string',
                             extra_args={'constant': True})
@@ -277,19 +284,24 @@ class EnsembleStatWrapper(CompareGriddedWrapper):
         self.handle_flags('OUTPUT')
         self.handle_flags('NC_ORANK')
 
-        self.add_met_config(name='flag',
-                            data_type='bool',
-                            env_var_name='METPLUS_OBS_ERROR_FLAG',
-                            metplus_configs=['ENSEMBLE_STAT_OBS_ERROR_FLAG'])
+        self.warn_if_deprecated_config('ENSEMBLE_STAT_OBS_ERROR_FLAG',
+                                       'ENSEMBLE_STAT_OBS_ERR_FLAG')
+        self.add_met_config_dict('obs_err', {
+            'flag': ('bool', None, None, ['ENSEMBLE_STAT_OBS_ERROR_FLAG']),
+            'dist_type': ('string', 'constant'),
+            'dist_parm': ('list', 'remove_quotes,allow_empty'),
+            'inst_bias_scale': 'float',
+            'inst_bias_offset': 'float',
+            'min': 'float',
+            'max': 'float',
+        })
 
-        self.add_met_config(name='grid',
-                            data_type='list',
+        self.add_met_config(name='grid', data_type='list',
                             env_var_name='METPLUS_MASK_GRID',
                             metplus_configs=['ENSEMBLE_STAT_MASK_GRID'],
                             extra_args={'allow_empty': True})
 
-        self.add_met_config(name='poly',
-                            data_type='list',
+        self.add_met_config(name='poly', data_type='list',
                             env_var_name='METPLUS_MASK_POLY',
                             metplus_configs=['ENSEMBLE_STAT_MASK_POLY',
                                              'ENSEMBLE_STAT_POLY',
@@ -297,59 +309,49 @@ class EnsembleStatWrapper(CompareGriddedWrapper):
                                               'VERIFICATION_MASK_TEMPLATE')],
                             extra_args={'allow_empty': True})
 
-        self.add_met_config(name='ci_alpha',
-                            data_type='list',
+        self.add_met_config(name='ci_alpha', data_type='list',
                             extra_args={'remove_quotes': True})
 
-        self.add_met_config(name='censor_thresh',
-                            data_type='list',
+        self.add_met_config(name='censor_thresh', data_type='list',
                             extra_args={'remove_quotes': True})
 
-        self.add_met_config(name='censor_val',
-                            data_type='list',
+        self.add_met_config(name='censor_val', data_type='list',
                             extra_args={'remove_quotes': True})
 
-        self.add_met_config(name='message_type',
-                            data_type='list',
+        self.add_met_config(name='message_type', data_type='list',
                             extra_args={'allow_empty': True})
 
         self.add_met_config_window('obs_window')
 
         self.add_met_config(
-            name='obs_quality_inc',
-            data_type='list',
+            name='obs_quality_inc', data_type='list',
             metplus_configs=['ENSEMBLE_STAT_OBS_QUALITY_INC',
                              'ENSEMBLE_STAT_OBS_QUALITY_INCLUDE']
         )
         self.add_met_config(
-            name='obs_quality_exc',
-            data_type='list',
+            name='obs_quality_exc', data_type='list',
             metplus_configs=['ENSEMBLE_STAT_OBS_QUALITY_EXC',
                              'ENSEMBLE_STAT_OBS_QUALITY_EXCLUDE']
         )
 
-        self.add_met_config(name='ens_member_ids',
-                            data_type='list')
+        self.add_met_config(name='ens_member_ids', data_type='list')
 
-        self.add_met_config(name='control_id',
-                            data_type='string')
+        self.add_met_config(name='control_id', data_type='string')
 
-        self.add_met_config(name='grid_weight_flag',
-                            data_type='string',
+        self.add_met_config(name='grid_weight_flag', data_type='string',
                             extra_args={'constant': True})
 
-        self.add_met_config(name='point_weight_flag',
-                            data_type='string',
+        self.add_met_config(name='point_weight_flag', data_type='string',
                             extra_args={'constant': True})
+        self.add_met_config(name='kde_ref_angle', data_type='float')
+        self.add_met_config(name='write_weights', data_type='bool')
 
-        self.add_met_config(name='prob_pct_thresh',
-                            data_type='list',
+        self.add_met_config(name='prob_pct_thresh', data_type='list',
                             extra_args={'remove_quotes': True})
 
         self.add_met_config(name='eclv_points', data_type='float')
 
-        self.add_met_config(name='prob_cat_thresh',
-                            data_type='list',
+        self.add_met_config(name='prob_cat_thresh', data_type='list',
                             extra_args={'remove_quotes': True})
 
         return c_dict
@@ -391,47 +393,8 @@ class EnsembleStatWrapper(CompareGriddedWrapper):
                 f" {' '.join(self.infiles)} {self.param}"
                 f"{' '.join(self.args) if self.args else ''} -outdir {self.outdir}")
 
-    def find_input_files(self, time_info):
-        # get ensemble model files
-        # do not fill file list with missing if ens_member_ids is used
-        fill_missing = not self.env_var_dict.get('METPLUS_ENS_MEMBER_IDS')
-        if not self.find_input_files_ensemble(time_info,
-                                              fill_missing=fill_missing):
-            return None
-
-        # get point observation file if requested
-        if self.c_dict['OBS_POINT_INPUT_TEMPLATE']:
-            point_obs_files = self.find_data(time_info, data_type='OBS_POINT',
-                                             return_list=True)
-            if point_obs_files is None:
-                return None
-
-            for point_obs_path in point_obs_files:
-                self.args.append(f'-point_obs "{point_obs_path}"')
-
-        # get grid observation file if requested
-        if self.c_dict['OBS_GRID_INPUT_TEMPLATE']:
-            grid_obs_files = self.find_data(time_info, data_type='OBS_GRID',
-                                            return_list=True)
-            if grid_obs_files is None:
-                return None
-
-            for grid_obs_path in grid_obs_files:
-                self.args.append(f'-grid_obs "{grid_obs_path}"')
-
-        # get ens_mean file if requested
-        if self.c_dict['ENS_MEAN_INPUT_TEMPLATE']:
-            ens_mean_path = self.find_data(time_info, data_type='ENS_MEAN',
-                                           return_list=True)
-            if ens_mean_path is None:
-                return None
-
-            self.args.append(f'-ens_mean {ens_mean_path[0]}')
-
-        return time_info
-
     def set_environment_variables(self, time_info):
-        self.add_env_var("MET_OBS_ERROR_TABLE",
+        self.add_env_var("MET_OBS_ERR_TABLE",
                          self.c_dict.get('MET_OBS_ERR_TABLE', ''))
         super().set_environment_variables(time_info)
 

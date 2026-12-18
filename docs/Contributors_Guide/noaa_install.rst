@@ -123,7 +123,7 @@ Conda Environment
 
 Ensure the proper conda environment is set for the METplus installations. The table below
 lists the system name, the location of the conda environment, the account used to install
-the environment, any applicable notes. The :code:`<environment-name>` referred to below
+the environment, and any applicable notes. The :code:`<environment-name>` referred to below
 is in the format *metplus_v<X1>.<Y1>_py<X2>.<Y2>*, where :code:`<X1>` is the major version of
 METplus release, :code:`<Y1>` is the minor version of the METplus release, :code:`<X2>` is the
 major version of the Python release, and :code:`<Y2>` is the minor version of the Python release.
@@ -220,7 +220,7 @@ account used for the installation.
    * - Hera
      - /contrib/met
      - role.metplus
-   * - Jet	
+   * - Jet
      - /contrib/met
      - role.metplus
    * - Gaea
@@ -234,7 +234,7 @@ account used for the installation.
      - role-ovp
    
 On the system, in the location listed above, create a directory using the version number
-for the version of MET to be installed (e.g. X.Y.Z or X.Y.Z-betaN or X.Y.Z-rcN) and change
+for the version of MET to be installed (e.g., X.Y.Z or X.Y.Z-betaN or X.Y.Z-rcN) and change
 into that directory. For example:
 
 .. code-block::
@@ -253,15 +253,15 @@ Download the compilation script, *compile_MET_all.sh*. For example:
 
 .. warning::
 
-   Note	that the link above links to the **RAW** content of the	file. It is essential to
+   Note that the link above links to the **RAW** content of the file. It is essential to
    download the raw format, otherwise the file will contain unwanted HTML information
-   and will not	work appropriately. 
+   and will not work appropriately.
    
 .. note::
 
    The :code:`wget` command above will get the latest and greatest script from the
    **develop** branch. If that is not desired, replace **develop** with the branch
-   of your choice (e.g. **main_v12.1** or other).
+   of your choice (e.g., **main_v12.1** or other).
 
 Make the script executable:
 
@@ -276,6 +276,12 @@ package. For example, to get the latest tar files package, run:
 .. code-block::
 
    wget https://dtcenter.ucar.edu/dfiles/code/METplus/MET/installation/tar_files.latest.tgz
+
+.. note::
+
+   The tarfile above is compatible with the latest official release. If you are installing a 
+   betaN or rcN release, use the URL 
+   https://dtcenter.ucar.edu/dfiles/code/METplus/MET/installation/tar_files.met-base-develop.tgz.
 
 Unpack the tar files package and remove the .tgz file:
 
@@ -450,7 +456,7 @@ If installing a rc release, rename the file X.Y.Z-rcN. For example:
 
    mv X.Y.Z_ursa X.Y.Z-rcN
 
-Open the file using the	editor of your choice and change any references	to
+Open the file using the editor of your choice and change any references to
 X.Y.Z to X.Y.Z-rcN. Save the file.
 
 **Review the file to ensure no other updates need to be made.**
@@ -626,7 +632,7 @@ To download the file for **Ursa** for METplus version X.Y.Z, for example, run:
    The :code:`wget` command above will get the modulefile for the
    METplus X.Y.Z release. Replace the *main_v6.1* with the actual version numbers or
    with *develop* for a **beta** or **rc** release, and
-   the *X.Y.Z* in the *X.Y.Z_<system-name>* filename with tha actual version numbers.
+   the *X.Y.Z* in the *X.Y.Z_<system-name>* filename with the actual version numbers.
 
 .. warning::
 
@@ -1084,10 +1090,17 @@ Update the Existing Builds Section
 Update the Existing Builds section in the
 `METplus GitHub Repository <https://github.com/dtcenter/METplus>`_
 in the **docs/Users_Guide/existing_builds.rst** file for the appropriate branch
-with an information that needs to be updated, including the *Last updated:*
-date. For example:
+with any information that needs to be updated, including the *Last Updated:*
+date. If the machine's dropdown menu label ends with "- Coming Soon!", remove
+that text. If it is the first machine filled in under its group (NCAR
+machines, NOAA machines, or Community machines), also remove "- Coming Soon!"
+from the group's dropdown menu label. For example:
 
-  * If installing an official release, update in the *main_X.Y* branch.
   * If installing a betaN release, update in the *develop* branch.
-  * If installing a rcN release, update in both the *main_X.Y* branch AND the *develop* branch.
+  * If installing an rcN, official, or bugfix release, update in the
+    *main_vX.Y* branch only. The *develop* branch holds the information for
+    the next release after the *main_vX.Y* branch is created for rc1.
+  * If changing anything other than version numbers and the *Last Updated:*
+    date, such as paths, compilers, or module commands, make the same change
+    in both the *main_vX.Y* branch and the *develop* branch.
 

@@ -16,6 +16,11 @@ model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf
 # --------------------
 #
 # The TC-RMW tool regrids tropical cyclone model data onto a moving range-azimuth grid centered on points along the storm track. This capability replicates the NOAA Hurricane Research Division DIA-Post module.
+#
+# This use case requests both the UGRD and VGRD fields on the same set of
+# pressure levels. TC-RMW uses those paired wind components to derive the
+# radial and tangential winds relative to the storm center and writes them to
+# the output file along with the other requested fields.
 
 ##############################################################################
 # Version Added
@@ -47,7 +52,7 @@ model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf
 # ------------------
 #
 # This use case utilizes the METplus TCRMW wrapper to search for
-# the desired ADECK file and forecast files that are correspond to the track.
+# the desired ADECK file and forecast files that correspond to the track.
 # It generates a command to run the MET tool TC-RMW if all required files are found.
 
 ##############################################################################
@@ -74,7 +79,7 @@ model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf
 #
 # METplus first loads all of the configuration files found in parm/metplus_config,
 # then it loads any configuration files passed to METplus via the command line,
-# i.e. parm/use_cases/model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf
+# i.e., parm/use_cases/model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf
 #
 # .. highlight:: bash
 # .. literalinclude:: ../../../../parm/use_cases/model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf
@@ -114,7 +119,7 @@ model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf
 # Pass the use case configuration file to the run_metplus.py script along 
 # with any user-specific system configuration files if desired::
 #
-#   run_metplus.py /path/to/METplus/parm/model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf /path/to/user_system.conf
+#   run_metplus.py /path/to/METplus/parm/use_cases/model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf /path/to/user_system.conf
 #
 # See :ref:`running-metplus` for more information.
 
@@ -130,7 +135,7 @@ model_applications/tc_and_extra_tc/TCRMW_fcstGFS_fcstOnly_gonzalo.conf
 # Output for this use case will be found in model_applications/tc_and_extra_tc/TCRMW_gonzalo (relative to **OUTPUT_BASE**)
 # and will contain the following files:
 #
-# * tc_rmw_aal142016.nc
+# * tc_rmw_gonzalo08l.2014101312.nc
 #
 
 ##############################################################################
