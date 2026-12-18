@@ -968,6 +968,11 @@ def test_get_config_file(metplus_config):
         # run once per field with unique prefix
         ({'GRID_STAT_ONCE_PER_FIELD': True, 'GRID_STAT_OUTPUT_PREFIX': '{fcst_name}_vs_{obs_name}'},
          False, 'grid_stat_ABCD_vs_OBCD_120000L_20050808_000000V*'),
+        # unique prefix from config variables that are set while the wrapper
+        # runs and are not set when the wrapper is created
+        ({'GRID_STAT_ONCE_PER_FIELD': True,
+          'GRID_STAT_OUTPUT_PREFIX': '{CURRENT_FCST_NAME}_vs_{CURRENT_OBS_NAME}'},
+         False, 'grid_stat_ABCD_vs_OBCD_120000L_20050808_000000V*'),
     ]
 )
 @pytest.mark.wrapper_b

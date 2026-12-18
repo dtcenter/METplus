@@ -392,15 +392,32 @@ Docker images for the currently supported versions of that component.
 By default, the most recent bugfix version of each supported 'vX.Y' release is
 rebuilt, but this workflow can also be triggered manually for any 'vX.Y.Z' version.
 
-The METplus image is built on a released MET image so that its content is
-determined by the release alone. An official release, e.g. 13.0.0, uses the
-*dtcenter/met:X.Y-latest* image, so a scheduled rebuild picks up any MET bugfix
-release in that series. A beta or release candidate, e.g. 13.0.0-rc1, uses the
-MET release with the same suffix, e.g. *dtcenter/met:13.0.0-rc1*, found in the
-**metplus/component_versions.py** lookup table on the develop branch. The
-workflow fails if that MET image is not found on DockerHub, which happens when
-the METplus release is published before the MET release image is pushed. Run
-the workflow manually for that version once the MET image is available.
+The METplus image is built on a released MET image, and the METplus analysis
+image installs released versions of METdataio, METcalcpy, and METplotpy, so
+that the content of each image is determined by released code alone. The X.Y.Z
+version of each component is found in the **metplus/component_versions.py**
+lookup table on the develop branch. The versions used depend on the METplus
+version:
+
+* An official release, e.g. 13.0.0, uses the *dtcenter/met:X.Y-latest* image,
+  so a scheduled rebuild picks up any MET bugfix release in that series, and
+  the *vX.Y.Z* tag of each analysis component.
+* A beta or the first release candidate, e.g. 13.0.0-rc1, uses the release of
+  each component with the same suffix, e.g. *dtcenter/met:13.0.0-rc1* and
+  *v13.0.0-rc1*. These releases are coordinated across the components.
+* A later release candidate, e.g. 13.0.0-rc2, uses the highest release
+  candidate of each component, e.g. *dtcenter/met:13.0.0-rc1* and
+  *v13.0.0-rc2* of METcalcpy if only METcalcpy has created an rc2. Release
+  candidates after rc1 are created only for the components that need one.
+  The highest release candidate is found when the image is built, so
+  rebuilding an older METplus release candidate after a component has created
+  a newer one uses the newer one.
+
+The versions used are printed in the log of the **Build Docker Images** step.
+The workflow fails if the MET image is not found on DockerHub, which happens
+when the METplus release is published before the MET release image is pushed.
+An earlier MET release candidate is not used instead. Run the workflow manually
+for that version once the MET image is available.
 
 .. _cg-ci-build-docker-and-trigger-metplus:
 
