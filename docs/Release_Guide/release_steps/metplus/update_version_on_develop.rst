@@ -27,7 +27,28 @@ Update the development version information.
   branch holds the Existing Builds information for the X.Y release, and the
   develop branch holds it for the next release.
 
-  * In **docs/Users_Guide/existing_builds.rst** on the develop branch:
+  * On the develop branch, run the reset script with the version the develop
+    branch is now working toward (e.g., 13.1.0). The **--dry-run** option
+    shows the changes without writing them::
+
+      python3 internal/scripts/dev_tools/reset_existing_builds.py 13.1.0 --dry-run
+      python3 internal/scripts/dev_tools/reset_existing_builds.py 13.1.0
+
+    * If the script stops with an error saying a dropdown menu or the WCOSS2
+      version line was not found, the page has changed since the script was
+      written. Update the script, or make the changes by hand as described
+      below.
+
+    * If the script lists lines that still contain the old version, check
+      each one and edit it by hand.
+
+    * Review the changes with **git diff**.
+
+    * If you use Claude Code, the **/reset-existing-builds** command runs
+      these steps and asks whether to push the change or open a pull request.
+
+  * The script makes these changes to
+    **docs/Users_Guide/existing_builds.rst**. To make them by hand:
 
     * Add "- Coming Soon!" to the end of each dropdown menu label for the
       NCAR machines, NOAA machines, Community machines, and DockerHub, and
