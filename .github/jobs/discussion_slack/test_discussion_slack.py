@@ -930,10 +930,10 @@ def test_post_attachments(monkeypatch):
     monkeypatch.setattr(ds.Slack, 'call', fake_call)
     slack = ds.Slack('xoxb-test', 'C123')
     slack.post('Header', thread_ts='5.5', attachments=[
-        ('#F58220', 'Reply', 'See <@U123> & <!channel> **here**.')])
+        ('#F5831F', 'Reply', 'See <@U123> & <!channel> **here**.')])
     params = calls[0][1]
     assert params['attachments'] == [{
-        'color': '#F58220', 'title': 'Reply',
+        'color': '#F5831F', 'title': 'Reply',
         # Escaped so Slack shows the text as written and pings no one
         'text': 'See &lt;@U123&gt; &amp; &lt;!channel&gt; **here**.',
         'fallback': 'Reply', 'mrkdwn_in': []}]

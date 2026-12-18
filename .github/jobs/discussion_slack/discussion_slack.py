@@ -96,8 +96,9 @@ REMINDER_MAX_AGE_DAYS = 90
 
 SLACK_TEXT_LIMIT = 39000
 
-# Colors of the bars beside Claude's reply (METplus orange) and notes.
-REPLY_COLOR = '#F58220'
+# Colors of the bars beside Claude's reply (the orange of the METplus logo)
+# and notes.
+REPLY_COLOR = '#F5831F'
 NOTES_COLOR = '#9E9E9E'
 EXCERPT_LENGTH = 300
 
