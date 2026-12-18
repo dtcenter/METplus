@@ -41,7 +41,9 @@ rather than working around it.
 python3 internal/scripts/dev_tools/reset_existing_builds.py <next version> --dry-run
 ```
 
-- Exit status 2 means the page no longer has the structure the script expects
+- Exit status 2 means a bad argument (such as a mistyped version) or a missing
+  file. Fix the command and run it again.
+- Exit status 3 means the page no longer has the structure the script expects
   (a dropdown menu was renamed or the WCOSS2 version line changed). Stop and
   show the user the error. Do not edit the page by hand in its place unless
   the user asks; the script needs updating.

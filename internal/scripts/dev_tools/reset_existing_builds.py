@@ -27,10 +27,15 @@ Usage:
 
 Example:
     reset_existing_builds.py 13.1.0 --dry-run
+
+Exit status:
+    0  the page was reset, or needed no changes
+    1  some lines still contain the old version; check them by hand
+    2  bad argument or missing file
+    3  the page no longer has the structure this script expects
 """
 
 import argparse
-import difflib
 import os
 import re
 import sys
@@ -41,6 +46,13 @@ EXISTING_BUILDS_RST = os.path.join('docs', 'Users_Guide',
                                    'existing_builds.rst')
 
 COMING_SOON = '- Coming Soon!'
+
+# exit statuses: 1 for lines that still have an old version (a warning),
+# 2 for a bad argument or missing file (as argparse uses), and 3 for a page
+# that no longer has the structure this script expects
+EXIT_LEFTOVERS = 1
+EXIT_USAGE = 2
+EXIT_STRUCTURE = 3
 
 # dropdown menus whose labels and dates are not reset
 SKIP_LABELS = ('DERECHO', 'WCOSS2')
@@ -109,9 +121,7 @@ def main():
     if new_lines == old_lines:
         print(f'No changes needed in {path}')
     elif args.dry_run:
-        sys.stdout.writelines(difflib.unified_diff(
-            old_lines, new_lines, fromfile=path, tofile=path
-        ))
+        print_changes(path, old_lines, new_lines)
     else:
         with open(path, 'w', encoding='utf-8') as file_handle:
             file_handle.writelines(new_lines)
@@ -124,7 +134,7 @@ def main():
               'hand:', file=sys.stderr)
         for line_number, line in leftovers:
             print(f'  {line_number}: {line.rstrip()}', file=sys.stderr)
-        sys.exit(1)
+        sys.exit(EXIT_LEFTOVERS)
 
 
 def parse_args():
@@ -151,9 +161,22 @@ def page_path():
     return os.path.join(repo_dir, EXISTING_BUILDS_RST)
 
 
-def error(message):
+def print_changes(path, old_lines, new_lines):
+    """Print each changed line with its line number, old text, and new text.
+
+    The reset changes lines in place and never adds or removes one, so the
+    lines can be compared one to one.
+    """
+    print(f'Changes to {path}:')
+    for line_number, (old, new) in enumerate(zip(old_lines, new_lines),
+                                             start=1):
+        if old != new:
+            print(f'\n{line_number}:\n  - {old.rstrip()}\n  + {new.rstrip()}')
+
+
+def error(message, status=EXIT_USAGE):
     print(f'ERROR: {message}', file=sys.stderr)
-    sys.exit(2)
+    sys.exit(status)
 
 
 def reset_lines(lines, next_version):
@@ -205,11 +228,12 @@ def reset_lines(lines, next_version):
     missing = [label for label in REQUIRED_LABELS if label not in found_labels]
     if missing:
         error('Dropdown menus not found: ' + ', '.join(missing) +
-              '. The page may have changed; update this script.')
+              '. The page may have changed; update this script.',
+              EXIT_STRUCTURE)
     if not found_wcoss2_line:
         error('WCOSS2 version line not found ("MET vX.Y.Z / METplus vX.Y.Z / '
               'METplus Analysis Tools vX.Y.Z"). The page may have changed; '
-              'update this script.')
+              'update this script.', EXIT_STRUCTURE)
 
     return new_lines, old_versions
 
