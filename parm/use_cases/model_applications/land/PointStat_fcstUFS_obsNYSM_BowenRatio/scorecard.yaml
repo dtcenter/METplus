@@ -1,5 +1,5 @@
 #
-# Scorecard comparing the hr1.sub and hr2.sub forecasts using the CNT output of
+# Scorecard comparing the hr1.sub and hr3.sub forecasts using the CNT output of
 # PointStat(gen), PointStat(flux) and PointStat(bowen).
 #
 # Run by the UserScript(scorecard) instance of
@@ -39,7 +39,7 @@ instance:
   - 'bowen'
 model:
   - 'hr1.sub'
-  - 'hr2.sub'
+  - 'hr3.sub'
 
 # Read every .stat file in the input directories
 stat_file_pattern:
@@ -84,7 +84,7 @@ subset_params:
    # the second is model B. A green up-triangle means model A is better.
    'model':
      - 'hr1.sub'
-     - 'hr2.sub'
+     - 'hr3.sub'
 
    # Forecast variables from PointStat(gen), PointStat(flux) and PointStat(bowen).
    # Each becomes a group of scorecard rows.
@@ -132,4 +132,4 @@ sample_size: 10
 #
 # SCORECARD PLOT
 #
-scorecard_title: 'NYSM Scorecard: hr1.sub vs. hr2.sub'
+scorecard_title: 'NYSM Scorecard: hr1.sub vs. hr3.sub'

@@ -111,7 +111,7 @@ for row in station_metadata.itertuples():
     data = pd.DataFrame()
 
     print(f'LOOKING FOR STANDARD DATA FOR: {row.stid}')
-    
+
     # Only some sites are Flux sites
     isFlux = False
 
@@ -127,8 +127,10 @@ for row in station_metadata.itertuples():
         except FileNotFoundError:
             print("File: {} does not exist. Skipping file.".format(file))
 
-    # If there was no standard data found, report and move to the next site
-    if len(file_data)==0:
+    # If there was no standard data found, report and move to the next site.
+    # Check the data accumulated for this station rather than the last file
+    # read, which may be empty or left over from the previous station.
+    if len(data)==0:
       print(f"NO STANDARD DATA FOUND FOR {row.stid}\n")
       continue
     else:
@@ -136,31 +138,35 @@ for row in station_metadata.itertuples():
 
     # If the station is a flux site, open and save the flux data.
     if row.stid in flux_sites:
-        
-        print(f'\nLOOKING FOR FLUX DATA FOR FLUX SITE {row.stid}')
-        isFlux = True
 
+        print(f'\nLOOKING FOR FLUX DATA FOR FLUX SITE {row.stid}')
+
+        flux_data = pd.DataFrame()
         for flux_date in flux_date_list:
             file = os.path.join(metplus_obs_input_dir,"flux_sites/{}{}.csv".format(row.stid, flux_date.strftime('%Y')))
             try:
                 file_data = pd.read_csv(file, usecols=['flux TIMESTAMP_END'] + flux_var_list_file)
                 file_data = file_data.rename(columns={'flux TIMESTAMP_END': 'datetime', 'flux LE': 'flux_LE', 'flux H': 'flux_H',
                                                       'flux USTAR': 'flux_USTAR', 'flux G_6cm': 'flux_G_6cm',
-                                                      'flux Bowen_ratio': 'flux_Bowen_ratio'}) 
+                                                      'flux Bowen_ratio': 'flux_Bowen_ratio'})
                 file_data['datetime'] = pd.to_datetime(file_data['datetime'], format='%Y%m%d%H%M')
                 file_data = file_data.loc[(file_data['datetime'] >= valid_time_window_beg) & (file_data['datetime'] <= valid_time_window_end)]
-                data = pd.concat([data, file_data], ignore_index=True)
+                flux_data = pd.concat([flux_data, file_data], ignore_index=True)
             except FileNotFoundError:
                 print("File: {} does not exist. Skipping file.".format(file))
-        
-        # If for some reason there was no flux data found for the date range requested, report and move to the next site
-        if len(file_data)==0:
-          print(f"WARNING! NO FLUX DATA FOUND FOR {row.stid} FOR REQUESTED DATES.\n")
-          continue
+
+        # If no flux data was found for the date range requested, keep the
+        # standard observations for this site and treat it like a standard
+        # site, rather than skipping the site entirely.
+        if len(flux_data)==0:
+          print(f"WARNING! NO FLUX DATA FOUND FOR {row.stid} FOR REQUESTED DATES. KEEPING STANDARD DATA ONLY.\n")
 
         else:
+          isFlux = True
+          data = pd.concat([data, flux_data], ignore_index=True)
+
           print(f"ADDING FLUX DATA FOR STATION: {row.stid}\n")
-    
+
           print(f"SETTING FLUX QC FOR STATION: {row.stid}\n")
 
           # Adjust the "_ok" manual QC columns to be 0 and 10 rather than 0 and 1
@@ -181,7 +187,9 @@ for row in station_metadata.itertuples():
           # Drop the QC vars as they are no longer needed
           data = data.drop(flux_site_qc_vars,axis=1)
 
-    else:
+    # Standard sites, and flux sites with no flux data in the window, get
+    # missing values for the flux variables
+    if not isFlux:
         data[flux_var_list] = np.nan
 
     # Perform the averaging across time (or whatever aggregation) to obtain a single value for the variable(s)
@@ -349,7 +357,6 @@ if len(site_data)==0:
 
 # Concatenate data from all sites into a single Dataframe
 all_sites = pd.concat(site_data)
-all_sites.to_csv('test.csv')
 
 # Convert the Dataframe to the object MET expects
 point_data = all_sites.values.tolist()
