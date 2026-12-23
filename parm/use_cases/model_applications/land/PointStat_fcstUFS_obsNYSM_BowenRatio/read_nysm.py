@@ -29,8 +29,8 @@ window_around_valid_seconds = float(sys.argv[5])
 gen_window_seconds = float(sys.argv[6])
 
 # Set the list of variables to include.
-orig_variable_list = ['TMP', 'RH', 'TSOIL', 'SOILW', 'WIND', 'SNOD']
-orig_flux_var_list = ['LHTFL', 'SHTFL', 'FRICV', 'GFLUX','BOWEN']
+orig_variable_list = ['TMP', 'TSOIL', 'SOILW', 'WIND', 'SNOD']
+orig_flux_var_list = ['LHTFL', 'SHTFL', 'FRICV', 'GFLUX']
 
 # Set the list of levels for soil temp and moisture
 orig_level_list = ['0-0.1m', '0.1-0.4m', '0.4-1m']
@@ -40,6 +40,11 @@ LE_OK = 'flux LE_ok'
 H_OK = 'flux H_ok'
 G_6CM_OK = 'flux G_6cm_ok'
 flux_site_qc_vars = [LE_OK, H_OK, G_6CM_OK, 'flux LE_QC', 'flux H_QC']
+
+def flux_qc_passes(qc_vals):
+    """Return True where a flux passes the test that POINT_STAT_OBS_QUALITY_INC
+    applies to it: a flag of 11 to 16, or no flag (NA, stored as -9999)."""
+    return ((qc_vals.values >= 11) & (qc_vals.values <= 16)) | (qc_vals.values == -9999)
 
 # Custom QC flag variables to use with MET
 flux_site_qc_flags = ['flux_LE_flag','flux_H_flag','flux_G_6cm_flag']
@@ -55,7 +60,6 @@ var_map = {'RH': 'relh',
            'SHTFL': 'flux_H',
            'FRICV': 'flux_USTAR',
            'GFLUX': 'flux_G_6cm',
-           'BOWEN': 'flux_Bowen_ratio',
            }
 level_map = {'0-0.1m': '05',
              '0.1-0.4m': '25',
@@ -70,11 +74,11 @@ for var in orig_variable_list:
 flux_var_list = []
 for var in orig_flux_var_list:
     flux_var_list.append(var_map[var])
-flux_var_list_file = ['flux LE', 'flux H', 'flux USTAR', 'flux G_6cm', 'flux Bowen_ratio'] + flux_site_qc_vars
+flux_var_list_file = ['flux LE', 'flux H', 'flux USTAR', 'flux G_6cm'] + flux_site_qc_vars
 full_var_list = variable_list + flux_var_list
 
 # Determine whether a single monthly file or two monthly files are needed based on the valid
-# time and time window (+/- 60 minutes or 3600 seconds around the valid time).
+# time and the time window (WINDOW_SECONDS before and after the valid time).
 # Flux files are yearly instead of monthly, so they need a separate file date list.
 time_window = window_around_valid_seconds
 valid_beg_dt = dt.datetime.strptime(valid_time, '%Y%m%d%H')
@@ -153,8 +157,7 @@ for row in station_metadata.itertuples():
             try:
                 file_data = pd.read_csv(file, usecols=['flux TIMESTAMP_END'] + flux_var_list_file)
                 file_data = file_data.rename(columns={'flux TIMESTAMP_END': 'datetime', 'flux LE': 'flux_LE', 'flux H': 'flux_H',
-                                                      'flux USTAR': 'flux_USTAR', 'flux G_6cm': 'flux_G_6cm',
-                                                      'flux Bowen_ratio': 'flux_Bowen_ratio'})
+                                                      'flux USTAR': 'flux_USTAR', 'flux G_6cm': 'flux_G_6cm'})
                 file_data['datetime'] = pd.to_datetime(file_data['datetime'], format='%Y%m%d%H%M')
                 file_data = file_data.loc[(file_data['datetime'] >= valid_time_window_beg) & (file_data['datetime'] <= valid_time_window_end)]
                 flux_data = pd.concat([flux_data, file_data], ignore_index=True)
@@ -181,9 +184,10 @@ for row in station_metadata.itertuples():
           data[G_6CM_OK] = data[G_6CM_OK].astype('float') * 10.0
 
           # Now combine the manual QC with the automated QC value for H and LE. Anything > 10 passed manual QC,
-          # while anything less than 10 did not pass the manual QC.
-          data['flux_LE_flag'] = data[LE_OK].astype('float') + data['flux LE_QC'].astype('float')
-          data['flux_H_flag'] = data[H_OK].astype('float') + data['flux H_QC'].astype('float')
+          # while anything less than 10 did not pass the manual QC. A flux that failed the manual QC gets a
+          # flag of 0 even when its automated flag is missing, so that it is not passed through as NA.
+          data['flux_LE_flag'] = (data[LE_OK] + data['flux LE_QC'].astype('float')).where(data[LE_OK] != 0.0, 0.0)
+          data['flux_H_flag'] = (data[H_OK] + data['flux H_QC'].astype('float')).where(data[H_OK] != 0.0, 0.0)
 
           # Note there was not an automated G_6cm_QC field, so to align this with the H and LE fields,
           # we set it to 11 everywhere it is 10, and leave the value as zero or missing elsewhere
@@ -221,9 +225,11 @@ for row in station_metadata.itertuples():
     # Compute the Bowen Ratio from the sensible and latent heat flux columns
     data['derived_bowen'] = data['flux_H']/data['flux_LE']
 
-    # Only retain Bowen Ratio where the LE values from the obs are sufficiently different from zero w/m2. Otherwise insert 0 for the Bowen Ratio.
+    # Only retain Bowen Ratio where the LE values from the obs are sufficiently different from zero W m-2. Otherwise insert 0 for the Bowen Ratio.
+    # Leave it missing where either flux is missing.
     valid_le_values = (data['flux_LE']<-1.0*min_latent_heat_flux) | (data['flux_LE']>min_latent_heat_flux)
-    data['derived_bowen'] = data['derived_bowen'].where(valid_le_values,other=0.0,inplace=False)
+    missing_flux = data['flux_LE'].isna() | data['flux_H'].isna()
+    data['derived_bowen'] = data['derived_bowen'].where(valid_le_values | missing_flux,other=0.0,inplace=False)
 
     # Use "melt" from Pandas to switch this from a wide dataframe to a long dataframe for each variable and time
     # The flux sites have additional QC to carry along
@@ -318,19 +324,10 @@ for row in station_metadata.itertuples():
       met_df.loc[fluxG6cm, 'lvl'] = 'L0'
       met_df.loc[fluxG6cm, 'qc'] = qcGVals.astype('str').replace('-9999','NA').values
 
-      fluxBOW = met_df['var'] == 'flux_Bowen_ratio'
-      qcBOWbool = (qcLEVals.values > 10) & (qcHVals.values > 10)
-      qcBOWvals = qcBOWbool + 10
-      qcBOWvals = pd.Series(qcBOWvals)
-      qcBOWvals = qcBOWvals.astype('str')
-      qcBOWvals = qcBOWvals.replace('-9999','NA')
-      met_df.loc[fluxBOW, 'hgt'] = 0
-      met_df.loc[fluxBOW, 'var'] = 'BOWEN'
-      met_df.loc[fluxBOW, 'lvl'] = 'L0'
-      met_df.loc[fluxBOW, 'qc'] = qcBOWvals.values
-
+      # The derived Bowen ratio passes (11) only where both fluxes pass.
+      # Otherwise it fails (10).
       fluxDBOW = met_df['var'] == 'derived_bowen'
-      qcDBOWbool = (qcLEVals.values > 10) & (qcHVals.values > 10)
+      qcDBOWbool = flux_qc_passes(qcLEVals) & flux_qc_passes(qcHVals)
       qcDBOWvals = qcDBOWbool + 10
       qcDBOWvals = pd.Series(qcDBOWvals)
       qcDBOWvals = qcDBOWvals.astype('str')
@@ -367,8 +364,10 @@ all_sites = pd.concat(site_data)
 # the general window around the valid time.
 all_sites = all_sites[all_sites['obs'] != -9999.]
 offset = (pd.to_datetime(all_sites['vld'], format='%Y%m%d_%H%M%S') - valid_beg_dt).dt.total_seconds()
-is_flux = all_sites['var'].isin(['LHTFL', 'SHTFL', 'GFLUX', 'BOWEN', 'D_BOWEN'])
-keep_flux = is_flux & (offset >= -window_around_valid_seconds) & (offset <= 0)
+is_flux = all_sites['var'].isin(['LHTFL', 'SHTFL', 'GFLUX', 'D_BOWEN'])
+# Flux timestamps mark the end of each 30-minute average, so the 12 averages
+# that make up the window end after its start and up to the valid time.
+keep_flux = is_flux & (offset > -window_around_valid_seconds) & (offset <= 0)
 keep_gen = ~is_flux & (offset.abs() <= gen_window_seconds)
 all_sites = all_sites[keep_flux | keep_gen]
 print(f"INFO: KEEPING {len(all_sites)} OBSERVATIONS FOR {valid_time}")
