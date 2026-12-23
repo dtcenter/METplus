@@ -110,8 +110,11 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 # 1. **ASCII2NC** runs once for each of the 9 valid times. The Python
 #    embedding script read_nysm.py reads the NYSM observations within 6 hours
 #    (21600 seconds) of the valid time, applies quality control to the flux
-#    observations, computes the observed Bowen ratio, and passes the result
-#    to ASCII2NC, which writes a NetCDF point observation file.
+#    observations, and computes the observed Bowen ratio. To keep the output
+#    small, it passes ASCII2NC only the observations that Point-Stat uses:
+#    the flux and Bowen ratio observations in the 6 hours before the valid
+#    time, and the others within 10 minutes (OBS_GEN_WINDOW_SECONDS) of it.
+#    ASCII2NC writes them to a NetCDF point observation file.
 #
 # 2. **Point-Stat (gen)** verifies the general variables for each forecast and
 #    model: 2 m temperature, 10 m wind, snow depth, friction velocity, and soil

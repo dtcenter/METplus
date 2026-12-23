@@ -6,24 +6,27 @@ import numpy as np
 
 pd.set_option('display.max_rows', None)
 
-# Accept command line arguments from METplus (valid time beginning and valid time end).
+# Accept command line arguments from METplus
+usage = ("Usage: read_nysm.py VALID_TIME USECASE_DIR OBS_DIR MIN_LATENT_HEAT_FLUX"
+         " WINDOW_SECONDS GEN_WINDOW_SECONDS")
 arg_cnt = len(sys.argv)
-if arg_cnt < 6:
+if arg_cnt < 7:
     print("ERROR: read_nysm.py -> Missing command line argument(s).")
-    print("Usage: read_nysm.py VALID_TIME_BEG VALID_TIME_END")
+    print(usage)
     sys.exit(1)
 
-last_index = 6
+last_index = 7
 if last_index < arg_cnt:
     print(" INFO: read_nysm.py -> Too many arguments, ignored {o}.".format(
         o=' '.join(sys.argv[last_index:])))
-    print("Usage: read_nysm.py VALID_TIME_BEG VALID_TIME_END")
+    print(usage)
 
 valid_time = sys.argv[1]
 metplus_usecase_dir = sys.argv[2]
 metplus_obs_input_dir = sys.argv[3]
 min_latent_heat_flux = float(sys.argv[4])
 window_around_valid_seconds = float(sys.argv[5])
+gen_window_seconds = float(sys.argv[6])
 
 # Set the list of variables to include.
 orig_variable_list = ['TMP', 'RH', 'TSOIL', 'SOILW', 'WIND', 'SNOD']
@@ -33,7 +36,10 @@ orig_flux_var_list = ['LHTFL', 'SHTFL', 'FRICV', 'GFLUX','BOWEN']
 orig_level_list = ['0-0.1m', '0.1-0.4m', '0.4-1m']
 
 # Set the list of flux site qc variables to include
-flux_site_qc_vars = ['flux LE_ok','flux H_ok','flux G_6cm_ok','flux LE_QC','flux H_QC']
+LE_OK = 'flux LE_ok'
+H_OK = 'flux H_ok'
+G_6CM_OK = 'flux G_6cm_ok'
+flux_site_qc_vars = [LE_OK, H_OK, G_6CM_OK, 'flux LE_QC', 'flux H_QC']
 
 # Custom QC flag variables to use with MET
 flux_site_qc_flags = ['flux_LE_flag','flux_H_flag','flux_G_6cm_flag']
@@ -170,18 +176,18 @@ for row in station_metadata.itertuples():
           print(f"SETTING FLUX QC FOR STATION: {row.stid}\n")
 
           # Adjust the "_ok" manual QC columns to be 0 and 10 rather than 0 and 1
-          data['flux LE_ok'] = data['flux LE_ok'].astype('float') * 10.0
-          data['flux H_ok'] = data['flux H_ok'].astype('float') * 10.0
-          data['flux G_6cm_ok'] = data['flux G_6cm_ok'].astype('float') * 10.0
+          data[LE_OK] = data[LE_OK].astype('float') * 10.0
+          data[H_OK] = data[H_OK].astype('float') * 10.0
+          data[G_6CM_OK] = data[G_6CM_OK].astype('float') * 10.0
 
           # Now combine the manual QC with the automated QC value for H and LE. Anything > 10 passed manual QC,
           # while anything less than 10 did not pass the manual QC.
-          data['flux_LE_flag'] = data['flux LE_ok'].astype('float') + data['flux LE_QC'].astype('float')
-          data['flux_H_flag'] = data['flux H_ok'].astype('float') + data['flux H_QC'].astype('float')
+          data['flux_LE_flag'] = data[LE_OK].astype('float') + data['flux LE_QC'].astype('float')
+          data['flux_H_flag'] = data[H_OK].astype('float') + data['flux H_QC'].astype('float')
 
           # Note there was not an automated G_6cm_QC field, so to align this with the H and LE fields,
           # we set it to 11 everywhere it is 10, and leave the value as zero or missing elsewhere
-          data['flux_G_6cm_flag'] = data['flux G_6cm_ok'].astype('float')
+          data['flux_G_6cm_flag'] = data[G_6CM_OK].astype('float')
           data['flux_G_6cm_flag'] = data['flux_G_6cm_flag'].where((data['flux_G_6cm_flag']<10.0)|(data['flux_G_6cm_flag'].isna()),11.0)
 
           # Drop the QC vars as they are no longer needed
@@ -191,10 +197,6 @@ for row in station_metadata.itertuples():
     # missing values for the flux variables
     if not isFlux:
         data[flux_var_list] = np.nan
-
-    # Perform the averaging across time (or whatever aggregation) to obtain a single value for the variable(s)
-    # by using pd.resample. This currently works for resampling to hourly.
-    #data_mean = data.resample(obs_avg_interval, on='datetime', origin='start', label='right', closed='right').mean()
 
     # Populate the 11-column object for MET
     # Read and format the input 11-column observations:
@@ -352,11 +354,24 @@ for row in station_metadata.itertuples():
 
 # If we found no data report and exit
 if len(site_data)==0:
-  print(f"NO DATA TO PROCESS.")
-  exit(1)
+  print("NO DATA TO PROCESS.")
+  sys.exit(1)
 
 # Concatenate data from all sites into a single Dataframe
 all_sites = pd.concat(site_data)
+
+# Keep only the observations that Point-Stat can use, which makes the
+# ASCII2NC output much smaller and Point-Stat much faster. Drop missing
+# values. Keep the flux and Bowen ratio observations in the window before
+# the valid time, which are averaged, and the other observations within
+# the general window around the valid time.
+all_sites = all_sites[all_sites['obs'] != -9999.]
+offset = (pd.to_datetime(all_sites['vld'], format='%Y%m%d_%H%M%S') - valid_beg_dt).dt.total_seconds()
+is_flux = all_sites['var'].isin(['LHTFL', 'SHTFL', 'GFLUX', 'BOWEN', 'D_BOWEN'])
+keep_flux = is_flux & (offset >= -window_around_valid_seconds) & (offset <= 0)
+keep_gen = ~is_flux & (offset.abs() <= gen_window_seconds)
+all_sites = all_sites[keep_flux | keep_gen]
+print(f"INFO: KEEPING {len(all_sites)} OBSERVATIONS FOR {valid_time}")
 
 # Convert the Dataframe to the object MET expects
 point_data = all_sites.values.tolist()
