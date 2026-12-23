@@ -20,6 +20,7 @@ Datasets
    datasets/mrms_composite_reflectivity
    datasets/nexrad_level_2
    datasets/nexrad_level_3
+   datasets/nysm
    datasets/omi_aura_toms_level_3.rst
    datasets/opera_eumetnet
    datasets/smops
