@@ -1,4 +1,5 @@
 name: Claude Code Review
+run-name: "Claude Code Review of PR #${{ github.event.pull_request.number || inputs.pr_number }}"
 
 # The review itself (checkout, prompt, effort level, and allowed tools) is
 # defined in the shared dtcenter/metplus-action-claude-code-review action so
