@@ -186,8 +186,8 @@ for row in station_metadata.itertuples():
           # Now combine the manual QC with the automated QC value for H and LE. Anything > 10 passed manual QC,
           # while anything less than 10 did not pass the manual QC. A flux that failed the manual QC gets a
           # flag of 0 even when its automated flag is missing, so that it is not passed through as NA.
-          data['flux_LE_flag'] = (data[LE_OK] + data['flux LE_QC'].astype('float')).where(data[LE_OK] != 0.0, 0.0)
-          data['flux_H_flag'] = (data[H_OK] + data['flux H_QC'].astype('float')).where(data[H_OK] != 0.0, 0.0)
+          data['flux_LE_flag'] = (data[LE_OK] + data['flux LE_QC'].astype('float')).mask(data[LE_OK] < 10.0, 0.0)
+          data['flux_H_flag'] = (data[H_OK] + data['flux H_QC'].astype('float')).mask(data[H_OK] < 10.0, 0.0)
 
           # Note there was not an automated G_6cm_QC field, so to align this with the H and LE fields,
           # we set it to 11 everywhere it is 10, and leave the value as zero or missing elsewhere
