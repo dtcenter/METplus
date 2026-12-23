@@ -131,7 +131,8 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 # 4. **Point-Stat (flux)** verifies the 6-hour average latent, sensible, and
 #    ground heat fluxes for each forecast and model, inside the solar time
 #    mask. Each forecast is compared with the unweighted mean (UW_MEAN) of the
-#    30-minute flux observations in the 6 hours ending at the valid time.
+#    12 30-minute flux observations that make up the 6 hours ending at the
+#    valid time.
 #
 # 5. **Point-Stat (bowen)** verifies the Bowen ratio for each forecast and
 #    model, inside the solar time mask, using the same 6-hour window and
@@ -150,15 +151,16 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 # flag by 10 and adding the automated flag. Point-Stat then keeps the
 # observations with flags of 11 to 16 (passed the manual check, with
 # an automated flag of 1 to 6) and NA (no flag), through
-# POINT_STAT_OBS_QUALITY_INC. The ground heat flux has only a manual flag, so
+# POINT_STAT_OBS_QUALITY_INC. A flux that fails the manual check gets a flag
+# of 0, even when its automated flag is missing. The ground heat flux has only a manual flag, so
 # its passing observations are given a flag of 11. Remove NA from
 # POINT_STAT_OBS_QUALITY_INC to exclude observations with no flag.
 #
 # **Bowen ratio:** The observed Bowen ratio is computed by read_nysm.py from
 # each 30-minute pair of sensible and latent heat fluxes, before any
-# averaging, and is kept only where both fluxes pass quality control. It is
-# reported as D_BOWEN; the Bowen ratio provided in the NYSM files is not
-# used. To avoid dividing by values near zero, both the forecast and observed
+# averaging, and is kept only where both fluxes pass the quality control
+# above. It is reported as D_BOWEN; the Bowen ratio provided in the NYSM
+# files is not used. To avoid dividing by values near zero, both the forecast and observed
 # Bowen ratios are set to 0 wherever the latent heat flux is between
 # -1e-6 and 1e-6 W m-2 (OBS_MIN_LATENT_HEAT_FLUX and
 # FCST_MIN_LATENT_HEAT_FLUX), so the forecast and observations are treated
