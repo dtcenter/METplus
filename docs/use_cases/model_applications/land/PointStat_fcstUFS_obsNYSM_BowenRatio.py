@@ -300,6 +300,7 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 #   * MaskingFeatureUseCase
 #   * METplotpyUseCase
 #   * METcalcpyUseCase
+#   * VxDataNYSM
 #
 #   Navigate to the :ref:`quick-search` page to discover other similar use cases.
 #
