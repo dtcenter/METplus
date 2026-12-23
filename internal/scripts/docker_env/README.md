@@ -469,6 +469,26 @@ export METPLUS_ENV_VERSION=v13.0
 ./scripts/wrf_plot_env.sh ${METPLUS_ENV_VERSION}
 ```
 
+## mp_analysis_cfgrib.v13.0 (from mp_analysis.v13.0)
+
+### Docker
+
+```
+export METPLUS_ENV_VERSION=v13.0
+docker build -t dtcenter/metplus-envs:mp_analysis_cfgrib.${METPLUS_ENV_VERSION} \
+    --build-arg METPLUS_ENV_VERSION \
+    --build-arg BASE_ENV=mp_analysis \
+    --build-arg ENV_NAME=mp_analysis_cfgrib .
+docker push dtcenter/metplus-envs:mp_analysis_cfgrib.${METPLUS_ENV_VERSION}
+```
+
+### Local
+
+```
+export METPLUS_ENV_VERSION=v13.0
+./scripts/mp_analysis_cfgrib_env.sh ${METPLUS_ENV_VERSION}
+```
+
 ## requests.v13.0 (from metplus_base.v13.0)
 
 ### Docker
@@ -566,7 +586,7 @@ export METPLUS_ENV_VERSION=v13.0
 LOCAL_CONDA_LOC=/home/met_test/miniforge3
 
 repo_names=(METdataio METplotpy METcalcpy)
-env_names=(metplotpy mp_analysis weatherregime pandac wrf_plot)
+env_names=(metplotpy mp_analysis weatherregime pandac wrf_plot mp_analysis_cfgrib)
 
 for repo in "${repo_names[@]}"; do
   git clone https://github.com/dtcenter/${repo} /home/met_test/${repo} || true
