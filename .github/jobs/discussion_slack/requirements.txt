@@ -1,0 +1,5 @@
+# Python packages for the Discussion Slack workflow
+# (.github/workflows/discussion_slack.yml) only. They are not METplus
+# dependencies and are not installed with METplus.
+icalendar==7.3.0
+recurring-ical-events==3.8.2
