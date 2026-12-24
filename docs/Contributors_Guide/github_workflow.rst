@@ -258,16 +258,16 @@ categories:
     - **pull request: MODIFIES OUTPUT DATA** when any existing output value
       changes, which in practice means the unit test or use case truth
       data needs to be updated. A change that alters only log messages
-      does not qualify.
+      does not qualify. Adding a column, line type, or variable also
+      changes the truth data, but on its own needs only **MODIFIES OUTPUT
+      FORMAT**. Apply both labels when the layout changes and existing
+      values change too.
 
     - **pull request: MODIFIES CONFIG OPTIONS** when the pull request adds,
       removes, or renames a configuration option, changes a default value,
       or changes which values an option accepts or what an existing
       setting does. A change in meaning counts even when the name and
       syntax of the option are unchanged.
-
-    Other label categories describe the issue and should not be applied to
-    the pull request.
 
   - **reporting** labels are colored light orange and are generally assigned by
     project managers to indicate where progress on this work will be reported.
@@ -284,6 +284,8 @@ categories:
     corresponds to a GitHub issue template.  Additional repository-specific **type**
     labels are supported.
 
+The other label categories describe the issue and should not be applied to
+its pull request.
 
 In general, new **alert**, **priority**, **reporting**, and **requestor** labels
 should be added to this common location and defined consistently across all
