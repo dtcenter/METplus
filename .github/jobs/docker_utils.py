@@ -250,8 +250,8 @@ def run_command(command, include_github_groups=True, include_timing=True):
     if include_timing and start_time is not None:
         end_time = time.time()
         print("TIMING: Command took "
-              f"{time.strftime('%M:%S', time.gmtime(end_time - start_time))}"
-              f" (MM:SS): '{command}')")
+              f"{time.strftime('%H:%M:%S', time.gmtime(end_time - start_time))}"
+              f" (HH:MM:SS): '{command}'")
 
     if error_message:
         print(error_message)
