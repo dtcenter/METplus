@@ -242,6 +242,33 @@ categories:
 
   - **priority** labels are colored green, yellow, or red to indicate priority level.
 
+  - **pull request** labels are colored light green and, unlike the other
+    categories, are applied to pull requests rather than issues. They flag
+    pull requests that change what users see, for reviewers, for release
+    notes, and for anyone comparing output across versions. Apply each one
+    that fits, based on the changes actually made rather than on the
+    pull request's intent:
+
+    - **pull request: MODIFIES OUTPUT FORMAT** when the pull request adds,
+      removes, renames, or reorders anything in the layout of an output
+      file. That includes columns, line types, output files and their
+      names, and NetCDF variables, dimensions, and attributes. Additions
+      count, since they still break readers that parse by position.
+
+    - **pull request: MODIFIES OUTPUT DATA** when any existing output value
+      changes, which in practice means the unit test or use case truth
+      data needs to be updated. A change that alters only log messages
+      does not qualify. Adding a column, line type, or variable also
+      changes the truth data, but on its own needs only **MODIFIES OUTPUT
+      FORMAT**. Apply both labels when the layout changes and existing
+      values change too.
+
+    - **pull request: MODIFIES CONFIG OPTIONS** when the pull request adds,
+      removes, or renames a configuration option, changes a default value,
+      or changes which values an option accepts or what an existing
+      setting does. A change in meaning counts even when the name and
+      syntax of the option are unchanged.
+
   - **reporting** labels are colored light orange and are generally assigned by
     project managers to indicate where progress on this work will be reported.
 
@@ -257,6 +284,8 @@ categories:
     corresponds to a GitHub issue template.  Additional repository-specific **type**
     labels are supported.
 
+The other label categories describe the issue and should not be applied to
+its pull request.
 
 In general, new **alert**, **priority**, **reporting**, and **requestor** labels
 should be added to this common location and defined consistently across all
@@ -831,7 +860,9 @@ Open a Pull Request
 * In the 'write' window, follow the directions and fill in the template.
   Add any additional comments/details.  When filling in the template,
   be sure to "Define the PR metadata, as permissions allow.
-  Select: **Reviewer(s), Project(s)**, and **Milestone**". When selecting a
+  Select: **Reviewer(s), Project(s)**, and **Milestone**". Also apply any
+  of the **pull request** labels that fit the changes, as described in
+  :ref:`wo-github-labels`. When selecting a
   reviewer, internal contributors submitting pull requests should select
   the appropriate reviewer(s) and let the reviewer know that the pull
   request has been assigned to them. If external contributors are unsure
