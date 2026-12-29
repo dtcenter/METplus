@@ -8,14 +8,14 @@ pd.set_option('display.max_rows', None)
 
 # Accept command line arguments from METplus
 usage = ("Usage: read_nysm.py VALID_TIME USECASE_DIR OBS_DIR MIN_LATENT_HEAT_FLUX"
-         " WINDOW_SECONDS GEN_WINDOW_SECONDS")
+         " WINDOW_SECONDS GEN_WINDOW_SECONDS BOWEN_MIN_SAMPLES")
 arg_cnt = len(sys.argv)
-if arg_cnt < 7:
+if arg_cnt < 8:
     print("ERROR: read_nysm.py -> Missing command line argument(s).")
     print(usage)
     sys.exit(1)
 
-last_index = 7
+last_index = 8
 if last_index < arg_cnt:
     print(" INFO: read_nysm.py -> Too many arguments, ignored {o}.".format(
         o=' '.join(sys.argv[last_index:])))
@@ -27,6 +27,7 @@ metplus_obs_input_dir = sys.argv[3]
 min_latent_heat_flux = float(sys.argv[4])
 window_around_valid_seconds = float(sys.argv[5])
 gen_window_seconds = float(sys.argv[6])
+bowen_min_samples = int(sys.argv[7])
 
 # Set the list of variables to include.
 orig_variable_list = ['TMP', 'TSOIL', 'SOILW', 'WIND', 'SNOD']
@@ -125,6 +126,9 @@ for row in station_metadata.itertuples():
     # Only some sites are Flux sites
     isFlux = False
 
+    # Observed Bowen ratio for this site, computed below for flux sites
+    bowen = np.nan
+
     # Open and save the standard data.
     for file_date in file_date_list:
         file = os.path.join(metplus_obs_input_dir,"standard_sites/{}/{}_STANDARD_{}.csv".format(
@@ -194,6 +198,27 @@ for row in station_metadata.itertuples():
           data['flux_G_6cm_flag'] = data[G_6CM_OK].astype('float')
           data['flux_G_6cm_flag'] = data['flux_G_6cm_flag'].where((data['flux_G_6cm_flag']<10.0)|(data['flux_G_6cm_flag'].isna()),11.0)
 
+          # Compute the observed Bowen ratio as the ratio of the average sensible and latent heat
+          # fluxes over the 30-minute samples that make up the window ending at the valid time.
+          # Flux timestamps mark the end of each 30-minute average. Use only the samples where
+          # both fluxes are present and pass the same quality control that Point-Stat applies
+          # to them, so the two averages cover the same times. Leave the Bowen ratio missing
+          # where fewer than BOWEN_MIN_SAMPLES samples pass, or where the average latent heat
+          # flux is within MIN_LATENT_HEAT_FLUX of zero.
+          in_window = ((data['datetime'] > valid_beg_dt - dt.timedelta(seconds=window_around_valid_seconds)) &
+                       (data['datetime'] <= valid_beg_dt))
+          have_both = data['flux_LE'].notna() & data['flux_H'].notna()
+          le_passes = flux_qc_passes(data['flux_LE_flag'].fillna(-9999).astype('int'))
+          h_passes = flux_qc_passes(data['flux_H_flag'].fillna(-9999).astype('int'))
+          use_bowen = in_window & have_both & le_passes & h_passes
+          n_bowen = int(use_bowen.sum())
+          if n_bowen >= bowen_min_samples:
+            mean_le = data.loc[use_bowen, 'flux_LE'].mean()
+            mean_h = data.loc[use_bowen, 'flux_H'].mean()
+            if abs(mean_le) >= min_latent_heat_flux:
+              bowen = mean_h / mean_le
+          print(f"BOWEN RATIO FOR STATION {row.stid}: {n_bowen} SAMPLES PASS QC, VALUE {bowen}\n")
+
           # Drop the QC vars as they are no longer needed
           data = data.drop(flux_site_qc_vars,axis=1)
 
@@ -222,19 +247,10 @@ for row in station_metadata.itertuples():
     # Reset the index so it's just integers and not the times
     data = data.reset_index()
 
-    # Compute the Bowen Ratio from the sensible and latent heat flux columns
-    data['derived_bowen'] = data['flux_H']/data['flux_LE']
-
-    # Only retain Bowen Ratio where the LE values from the obs are sufficiently different from zero W m-2. Otherwise insert 0 for the Bowen Ratio.
-    # Leave it missing where either flux is missing.
-    valid_le_values = (data['flux_LE']<-1.0*min_latent_heat_flux) | (data['flux_LE']>min_latent_heat_flux)
-    missing_flux = data['flux_LE'].isna() | data['flux_H'].isna()
-    data['derived_bowen'] = data['derived_bowen'].where(valid_le_values | missing_flux,other=0.0,inplace=False)
-
     # Use "melt" from Pandas to switch this from a wide dataframe to a long dataframe for each variable and time
     # The flux sites have additional QC to carry along
     if isFlux:
-      melt_var_list = full_var_list + flux_site_qc_flags + ['derived_bowen']
+      melt_var_list = full_var_list + flux_site_qc_flags
     else:
       melt_var_list = full_var_list
     met_df = pd.melt(data,
@@ -324,21 +340,18 @@ for row in station_metadata.itertuples():
       met_df.loc[fluxG6cm, 'lvl'] = 'L0'
       met_df.loc[fluxG6cm, 'qc'] = qcGVals.astype('str').replace('-9999','NA').values
 
-      # The derived Bowen ratio passes (11) only where both fluxes pass.
-      # Otherwise it fails (10).
-      fluxDBOW = met_df['var'] == 'derived_bowen'
-      qcDBOWbool = flux_qc_passes(qcLEVals) & flux_qc_passes(qcHVals)
-      qcDBOWvals = qcDBOWbool + 10
-      qcDBOWvals = pd.Series(qcDBOWvals)
-      qcDBOWvals = qcDBOWvals.astype('str')
-      qcDBOWvals = qcDBOWvals.replace('-9999','NA')
-      met_df.loc[fluxDBOW, 'hgt'] = 0
-      met_df.loc[fluxDBOW, 'var'] = 'D_BOWEN'
-      met_df.loc[fluxDBOW, 'lvl'] = 'L0'
-      met_df.loc[fluxDBOW, 'qc'] = qcDBOWvals.values
-
       # Remove any of the flux flags as we don't need them for MET
       met_df = met_df[~met_df['var'].isin(flux_site_qc_flags)]
+
+      # Add the observed Bowen ratio as a single observation at the valid time. It is built
+      # only from samples that pass quality control, so it is given a passing flag of 11.
+      if not np.isnan(bowen):
+        bowen_df = pd.DataFrame([{'typ': msg_type, 'sid': row.stid,
+                                  'vld': valid_beg_dt.strftime('%Y%m%d_%H%M%S'),
+                                  'lat': row.lat, 'lon': row.lon, 'elv': row.elevation,
+                                  'var': 'D_BOWEN', 'lvl': 'L0', 'hgt': 0, 'qc': '11',
+                                  'obs': bowen}])
+        met_df = pd.concat([met_df, bowen_df], ignore_index=True)
 
     # Reorder the columns to the order MET expects
     met_df = met_df[['typ','sid','vld','lat','lon','elv','var','lvl','hgt','qc','obs']]
@@ -359,9 +372,9 @@ all_sites = pd.concat(site_data)
 
 # Keep only the observations that Point-Stat can use, which makes the
 # ASCII2NC output much smaller and Point-Stat much faster. Drop missing
-# values. Keep the flux and Bowen ratio observations in the window before
-# the valid time, which are averaged, and the other observations within
-# the general window around the valid time.
+# values. Keep the flux observations in the window before the valid time,
+# which are averaged, the Bowen ratio observations at the valid time, and the
+# other observations within the general window around the valid time.
 all_sites = all_sites[all_sites['obs'] != -9999.]
 offset = (pd.to_datetime(all_sites['vld'], format='%Y%m%d_%H%M%S') - valid_beg_dt).dt.total_seconds()
 is_flux = all_sites['var'].isin(['LHTFL', 'SHTFL', 'GFLUX', 'D_BOWEN'])

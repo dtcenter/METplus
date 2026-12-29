@@ -15,26 +15,27 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 # Scientific Objective
 # --------------------
 #
-# The exchange of heat and moisture between the land surface and the
-# atmosphere drives the evolution of the boundary layer, near-surface
-# temperature and humidity, cloud formation, and convection. Errors in how a
-# land model partitions available energy into sensible and latent heat show up
-# in many of the variables forecasters care about, yet surface fluxes are
-# rarely verified because observations of them are sparse.
+# This use case examines differences in land surface and near-surface
+# atmospheric forecast performance between two prototype configurations, hr1
+# and hr3, of the Unified Forecast System (UFS) Global Forecast System version
+# 17 (GFSv17). Accurate representation of land states and land-atmosphere
+# exchanges is important for predicting near-surface weather, atmospheric
+# boundary layer evolution, and convection. Evaluating land states, surface
+# energy fluxes, and near-surface meteorological variables together provides a
+# more comprehensive assessment of model performance and helps identify
+# potential trade-offs in forecast skill associated with model development.
 #
-# This use case verifies two prototypes of the Unified Forecast System (UFS)
-# Global Forecast System (GFS), hr1 and hr3, against observations from the
-# New York State Mesonet (NYSM). The NYSM standard sites measure
-# near-surface weather and soil conditions, and a subset of flux sites
-# measure surface energy fluxes with eddy covariance. The use case verifies
-# 2 m temperature, 10 m wind, snow depth, soil temperature and moisture at
-# three depths, friction velocity, the latent, sensible, and ground heat
-# fluxes, and the Bowen ratio, the ratio of sensible to latent heat flux. The
-# Bowen ratio summarizes how the land surface partitions energy between
-# heating the air and evaporating water, which makes it a compact diagnostic of
-# land-atmosphere coupling. The results for the two models are compared on a
-# scorecard, which shows where the differences between them are statistically
-# significant.
+# Here, observations from the standard and flux networks of the New York State
+# Mesonet (NYSM) are used to evaluate forecasts of near-surface temperature and
+# wind, soil moisture and temperature at multiple depths, snow depth, surface
+# energy fluxes, friction velocity, and the Bowen ratio, a diagnostic of
+# turbulent surface energy partitioning. Verification results are summarized
+# in a scorecard that allows for rapid assessment of the relative performance
+# of the two model configurations and of the statistical significance of
+# differences across variables, soil depths, and forecast lead times. This
+# approach provides a concise assessment of coupled land-atmosphere model
+# performance and can help identify areas for further process-level
+# investigation and model improvement.
 
 ##############################################################################
 # Version Added
@@ -112,8 +113,9 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 #    (21600 seconds) of the valid time, applies quality control to the flux
 #    observations, and computes the observed Bowen ratio. To keep the output
 #    small, it passes ASCII2NC only the observations that Point-Stat uses:
-#    the flux and Bowen ratio observations in the 6 hours before the valid
-#    time, and the others within 10 minutes (OBS_GEN_WINDOW_SECONDS) of it.
+#    the flux observations in the 6 hours before the valid time, the Bowen
+#    ratio observations at the valid time, and the others within 10 minutes
+#    (OBS_GEN_WINDOW_SECONDS) of it.
 #    ASCII2NC writes them to a NetCDF point observation file.
 #
 # 2. **Point-Stat (gen)** verifies the general variables for each forecast and
@@ -135,9 +137,9 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 #    valid time.
 #
 # 5. **Point-Stat (bowen)** verifies the Bowen ratio for each forecast and
-#    model, inside the solar time mask, using the same 6-hour window and
-#    unweighted mean. The forecast Bowen ratio is computed from the 6-hour
-#    average fluxes by the Python embedding script read_bowen_fcst.py.
+#    model, inside the solar time mask. Both the forecast and the observed
+#    Bowen ratios are computed from fluxes averaged over the 6 hours ending at
+#    the valid time, as described below.
 #
 # 6. **User-Script (scorecard)** runs once and draws a scorecard comparing
 #    hr1 with hr3 for the mean error (ME), root mean squared error (RMSE), and
@@ -156,15 +158,19 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 # its passing observations are given a flag of 11. Remove NA from
 # POINT_STAT_OBS_QUALITY_INC to exclude observations with no flag.
 #
-# **Bowen ratio:** The observed Bowen ratio is computed by read_nysm.py from
-# each 30-minute pair of sensible and latent heat fluxes, before any
-# averaging, and is kept only where both fluxes pass the quality control
-# above. It is reported as D_BOWEN; the Bowen ratio provided in the NYSM
-# files is not used. To avoid dividing by values near zero, both the forecast and observed
-# Bowen ratios are set to 0 wherever the latent heat flux is between
-# -1e-6 and 1e-6 W m-2 (OBS_MIN_LATENT_HEAT_FLUX and
-# FCST_MIN_LATENT_HEAT_FLUX), so the forecast and observations are treated
-# the same way.
+# **Bowen ratio:** The Bowen ratio is computed as the ratio of the average
+# sensible heat flux to the average latent heat flux, rather than as an average
+# of 30-minute ratios. The forecast Bowen ratio is computed from the 6-hour
+# average fluxes by the Python embedding script read_bowen_fcst.py. The
+# observed Bowen ratio is computed by read_nysm.py from the 12 30-minute flux
+# observations that make up the 6 hours ending at the valid time, using only
+# those where both fluxes pass the quality control above. It is written as a
+# single D_BOWEN observation for each flux site at the valid time, and only
+# where at least 8 of the 12 pass (OBS_BOWEN_MIN_SAMPLES). The Bowen ratio
+# provided in the NYSM files is not used. To avoid dividing by values near
+# zero, both the forecast and observed Bowen ratios are left missing, and are
+# not verified, wherever the 6-hour average latent heat flux is between -5
+# and 5 W m-2 (OBS_MIN_LATENT_HEAT_FLUX and FCST_MIN_LATENT_HEAT_FLUX).
 
 ##############################################################################
 # METplus Configuration
@@ -204,7 +210,8 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 # read_nysm.py is called by ASCII2NC. It reads the NYSM standard site and flux
 # site files for the 6 hours before and after a valid time, converts them to
 # the 11-column format MET uses for point observations, applies the flux
-# quality control described above, and computes the observed Bowen ratio.
+# quality control described above, and computes the observed Bowen ratio
+# from the average fluxes.
 #
 # .. dropdown:: read_nysm.py
 #
