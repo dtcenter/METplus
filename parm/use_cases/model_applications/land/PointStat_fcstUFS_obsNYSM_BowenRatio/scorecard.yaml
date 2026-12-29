@@ -133,3 +133,12 @@ sample_size: 10
 # SCORECARD PLOT
 #
 scorecard_title: 'NYSM Scorecard: hr1.sub vs. hr3.sub'
+
+# Point-Stat writes a layer between two depths with the deeper one first, e.g.
+# Z0.1-0 for the soil layer requested as Z0-0.1. Label the soil layers from
+# top to bottom instead, as they are set in the METplus configuration file.
+scorecard_style:
+  label_map:
+    'Z0.1-0': 'Z0-0.1'
+    'Z0.4-0.1': 'Z0.1-0.4'
+    'Z1-0.4': 'Z0.4-1'
