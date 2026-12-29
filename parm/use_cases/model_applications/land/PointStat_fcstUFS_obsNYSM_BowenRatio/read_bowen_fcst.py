@@ -52,8 +52,10 @@ ny = shtfl.sizes['latitude']
 # Calculate bowen ratio
 # bowen ratio = sensible heat flux / latent heat flux
 bowen = shtfl[sens_heat_flux_shortName] / lhtfl[latent_heat_flux_shortName]
-cond = ((lhtfl[latent_heat_flux_shortName]>min_latent_heat_flux) | (lhtfl[latent_heat_flux_shortName]<(-1.0*min_latent_heat_flux)))
-bowen = xr.where(cond,bowen,0.0)
+# Set the Bowen ratio to MET's missing data value (-9999) where the latent heat
+# flux is within min_latent_heat_flux of zero, so those points are not verified.
+cond = abs(lhtfl[latent_heat_flux_shortName]) >= min_latent_heat_flux
+bowen = xr.where(cond,bowen,-9999.0)
 bowen = bowen.values 
 
 # Convert data into a format METplus can read
