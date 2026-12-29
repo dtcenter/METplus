@@ -166,7 +166,7 @@ model_applications/land/PointStat_fcstUFS_obsNYSM_BowenRatio.conf
 # observations that make up the 6 hours ending at the valid time, using only
 # those where both fluxes pass the quality control above. It is written as a
 # single D_BOWEN observation for each flux site at the valid time, and only
-# where at least 8 of the 12 pass (OBS_BOWEN_MIN_SAMPLES). The Bowen ratio
+# where at least 6 of the 12 pass (OBS_BOWEN_MIN_SAMPLES). The Bowen ratio
 # provided in the NYSM files is not used. To avoid dividing by values near
 # zero, both the forecast and observed Bowen ratios are left missing, and are
 # not verified, wherever the 6-hour average latent heat flux is between -5
