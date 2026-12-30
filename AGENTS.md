@@ -70,6 +70,15 @@ are in the new use cases, and updates the truth data. Merging and updating the
 truth data need write access to dtcenter/METplus; a contributor without it
 should ask the reviewer to run it.
 
+## Releases
+
+When creating an rc1 release, after the `main_vX.Y` branch is created, reset
+the Existing Builds page on `develop` for the next release with
+`internal/scripts/dev_tools/reset_existing_builds.py <next version>`, or
+suggest running `/reset-existing-builds <next version>`, which runs the script,
+checks the result, and pushes the change or opens a pull request. See the rc1
+step in `docs/Release_Guide/release_steps/metplus/update_version_on_develop.rst`.
+
 ## Release notes and upgrade instructions
 
 Add an entry to `docs/Users_Guide/release-notes.rst` under the current version,
