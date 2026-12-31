@@ -1313,6 +1313,11 @@ environments use this environment as a base.
 * lxml 5.3.0
 * pymysql 1.1.1
 
+**mp_analysis_cfgrib_env**
+
+* All packages in mp_analysis_env
+* cfgrib 0.9.15
+
 **netcdf4_env**
 
 * Python 3.12.0

@@ -79,6 +79,7 @@ Keywords
       DataProviderEUMETNET
       DataProviderNASA
       DataProviderNOAA
+      DataProviderUAlbany
       DataProviderUGent
       DataProviderUSAF
     Select at least one DataApplication label:

@@ -342,6 +342,20 @@ jobs:
       - run: .github/jobs/build_conda_image.sh
       - run: .github/jobs/push_conda_image.sh
 
+  mp_analysis_cfgrib:
+    if: |
+      always() && (needs.check.outputs.no_skip == 'true' ||
+      contains(fromJSON(needs.check.outputs.run_list), 'mp_analysis_cfgrib'))
+    runs-on: ubuntu-latest
+    needs: [check,mp_analysis]
+    env:
+      ENV_NAME: ${{ github.job }}
+      BASE_ENV: mp_analysis
+    steps:
+      - uses: actions/checkout@v6
+      - run: .github/jobs/build_conda_image.sh
+      - run: .github/jobs/push_conda_image.sh
+
   requests:
     if: |
       always() && (needs.check.outputs.no_skip == 'true' ||

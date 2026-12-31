@@ -172,6 +172,8 @@ METplus Version 13.0.0 Release Notes (2027-01-06)
 
   .. dropdown:: New Use Cases
 
+     * Land-atmosphere verification of UFS surface fluxes and Bowen ratio with NYSM observations and a scorecard
+       (`#2966 <https://github.com/dtcenter/METplus/issues/2966>`_)
      * **GFS soil moisture using SMOPS observations**
        (`#3195 <https://github.com/dtcenter/METplus/issues/3195>`_)
      * End-to-End Zarr-Based Gridded Data Workflow
