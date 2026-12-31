@@ -29,6 +29,7 @@ Dataset Providers
 | `USAF <../search.html?q=DataProviderUSAF&check_keywords=yes&area=default>`_
 | `NSIDC <../search.html?q=DataProviderNSIDC&check_keywords=yes&area=default>`_
 | `Ghent University <../search.html?q=DataProviderUGent&check_keywords=yes&area=default>`_
+| `University at Albany <../search.html?q=DataProviderUAlbany&check_keywords=yes&area=default>`_
 
 Dataset Applications
 ====================
